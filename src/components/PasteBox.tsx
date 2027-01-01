@@ -12,7 +12,7 @@ export default function PasteBox({
 }: {
   value: string;
   onChange: (v: string) => void;
-  onAnalyze: () => void;
+  onAnalyze: (overrideText?: string) => void;
   loading: boolean;
 }) {
   return (
@@ -45,14 +45,24 @@ export default function PasteBox({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={onAnalyze}
-          disabled={loading || !value.trim()}
-          className="rounded-full bg-emerald px-6 py-2.5 text-sm font-semibold tracking-wide text-ivory transition-opacity disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-        >
-          {loading ? "Reading..." : "Build the brief"}
-        </button>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => onAnalyze(SAMPLES[0].text)}
+            disabled={loading}
+            className="rounded-full border-2 border-gold bg-gold-light/40 px-6 py-2.5 text-sm font-semibold tracking-wide text-[#6B4E16] transition-opacity hover:bg-gold-light/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Try demo
+          </button>
+          <button
+            type="button"
+            onClick={() => onAnalyze()}
+            disabled={loading || !value.trim()}
+            className="rounded-full bg-emerald px-6 py-2.5 text-sm font-semibold tracking-wide text-ivory transition-opacity disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            {loading ? "Reading..." : "Build the brief"}
+          </button>
+        </div>
       </div>
     </div>
   );

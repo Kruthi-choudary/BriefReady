@@ -63,13 +63,19 @@ export function useBriefStudio() {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }, [message, analyzedMessage, result, maskedCount]);
 
-  async function handleAnalyze() {
+  // Accepts an optional override so a "try demo" button can fill the
+  // textarea and analyze in one click without racing the async setMessage
+  // — reading the just-set `message` state in the same tick would still
+  // see the stale value.
+  async function handleAnalyze(overrideText?: string) {
+    const text = overrideText ?? message;
+    if (overrideText !== undefined) setMessage(overrideText);
     setLoading(true);
     setError(null);
     try {
       // Mask contact PII in the browser, before anything leaves the
       // client — the server and the AI only ever see the masked text.
-      const { maskedText, maskedCount: counts } = maskPII(message);
+      const { maskedText, maskedCount: counts } = maskPII(text);
       const data = await analyzeMessage(maskedText);
       setResult(data);
       setAnalyzedMessage(maskedText);

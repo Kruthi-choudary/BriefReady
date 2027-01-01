@@ -29,6 +29,18 @@ export async function callGroqJson(
       ],
       temperature: 0.2,
       response_format: { type: "json_object" },
+      // gpt-oss models spend tokens on hidden reasoning before the visible
+      // JSON. Without these, a long/complex message could let the reasoning
+      // phase eat the completion budget and truncate the JSON mid-object —
+      // which parses "successfully" as valid-but-incomplete JSON (Groq's
+      // JSON mode force-closes the object), so it fails Zod validation
+      // rather than erroring outright. reasoning_format "hidden" keeps
+      // reasoning out of the budget accounting for JSON mode, low effort
+      // minimizes how much it does in the first place, and an explicit
+      // max_completion_tokens leaves generous headroom for the full shape.
+      reasoning_effort: "low",
+      reasoning_format: "hidden",
+      max_completion_tokens: 8192,
     }),
     signal: AbortSignal.timeout(20_000),
   });
