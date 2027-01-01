@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { AnalyzeResult, VerifiedPoint } from "@/lib/schema";
 import { analyzeMessage } from "@/lib/api";
 import { buildBriefText } from "@/lib/brief-text";
-import PasteBox from "./PasteBox";
+import LandingExperience from "./landing/LandingExperience";
 import OriginalMessagePanel from "./OriginalMessagePanel";
 import ReviewChecklist from "./ReviewChecklist";
 import QuestionsPanel from "./QuestionsPanel";
@@ -21,6 +21,7 @@ export default function BriefReadyApp() {
     start: number;
     end: number;
   } | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   async function handleAnalyze() {
     setLoading(true);
@@ -53,38 +54,29 @@ export default function BriefReadyApp() {
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-[1440px] px-10 py-10">
-      <header className="mb-8 flex items-baseline justify-between">
-        <div>
-          <h1 className="font-display text-4xl text-emerald">BriefReady</h1>
-          <p className="mt-1 text-sm text-emerald/60">
-            Know what your client has said, and what you still need to ask.
-          </p>
-        </div>
-      </header>
-      <div className="gold-rule mb-8" />
+    <>
+      <LandingExperience
+        value={message}
+        onChange={setMessage}
+        onAnalyze={handleAnalyze}
+        loading={loading}
+        textareaRef={textareaRef}
+      />
 
-      <div className="mb-8">
-        <PasteBox
-          value={message}
-          onChange={setMessage}
-          onAnalyze={handleAnalyze}
-          loading={loading}
-        />
+      <main className="mx-auto w-full max-w-[1440px] px-10 py-10">
         {error && (
-          <p className="mt-3 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">
+          <p className="mb-6 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">
             {error}
           </p>
         )}
         {result?.usedFallback && (
-          <p className="mt-3 rounded-lg border border-gold bg-gold-light/40 px-4 py-2 text-sm text-emerald">
+          <p className="mb-6 rounded-lg border border-gold bg-gold-light/40 px-4 py-2 text-sm text-emerald">
             The AI model was unavailable, so this brief was built with a simpler
             rule-based fallback
             {result.fallbackReason ? `: ${result.fallbackReason}` : "."} Review it
             carefully.
           </p>
         )}
-      </div>
 
       {result && (
         <>
@@ -119,6 +111,7 @@ export default function BriefReadyApp() {
           </div>
         </>
       )}
-    </main>
+      </main>
+    </>
   );
 }
