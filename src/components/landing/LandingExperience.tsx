@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { RefObject } from "react";
-import { useSmoothScroll } from "@/lib/motion/useSmoothScroll";
+import type { ReactNode, RefObject } from "react";
+import type { ScrollHandle } from "@/lib/motion/useSmoothScroll";
 import { getGsap, prefersReducedMotion } from "@/lib/motion/scroll";
 import NameReveal from "./NameReveal";
 import DeskHero from "./DeskHero";
@@ -15,14 +15,17 @@ export default function LandingExperience({
   onAnalyze,
   loading,
   textareaRef,
+  scroll,
+  results,
 }: {
   value: string;
   onChange: (v: string) => void;
   onAnalyze: () => void;
   loading: boolean;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
+  scroll: ScrollHandle;
+  results?: ReactNode;
 }) {
-  const scroll = useSmoothScroll();
   const spacerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
@@ -111,6 +114,12 @@ export default function LandingExperience({
         loading={loading}
         textareaRef={textareaRef}
       />
+
+      {results && (
+        <div id="results" className="bg-linen-ivory w-full scroll-mt-10 px-10 py-16">
+          <div className="mx-auto max-w-[1440px]">{results}</div>
+        </div>
+      )}
 
       <ScrollStory />
       <ClosingSection onGoToPaste={goToPaste} />

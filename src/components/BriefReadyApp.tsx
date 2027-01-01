@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AnalyzeResult, VerifiedPoint } from "@/lib/schema";
 import { analyzeMessage } from "@/lib/api";
 import { buildBriefText } from "@/lib/brief-text";
+import { useSmoothScroll } from "@/lib/motion/useSmoothScroll";
 import LandingExperience from "./landing/LandingExperience";
 import OriginalMessagePanel from "./OriginalMessagePanel";
 import ReviewChecklist from "./ReviewChecklist";
@@ -22,12 +23,22 @@ export default function BriefReadyApp() {
     end: number;
   } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const scroll = useSmoothScroll();
+  const justAnalyzedRef = useRef(false);
+
+  useEffect(() => {
+    if (!justAnalyzedRef.current) return;
+    justAnalyzedRef.current = false;
+    scroll.scrollToSelector("#results");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
 
   async function handleAnalyze() {
     setLoading(true);
     setError(null);
     try {
       const data = await analyzeMessage(message);
+      justAnalyzedRef.current = true;
       setResult(data);
       setAnalyzedMessage(message);
       setActiveId(null);
@@ -53,30 +64,19 @@ export default function BriefReadyApp() {
     });
   }
 
-  return (
+  const resultsContent = (error || result) && (
     <>
-      <LandingExperience
-        value={message}
-        onChange={setMessage}
-        onAnalyze={handleAnalyze}
-        loading={loading}
-        textareaRef={textareaRef}
-      />
-
-      <main className="mx-auto w-full max-w-[1440px] px-10 py-10">
-        {error && (
-          <p className="mb-6 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        {result?.usedFallback && (
-          <p className="mb-6 rounded-lg border border-gold bg-gold-light/40 px-4 py-2 text-sm text-emerald">
-            The AI model was unavailable, so this brief was built with a simpler
-            rule-based fallback
-            {result.fallbackReason ? `: ${result.fallbackReason}` : "."} Review it
-            carefully.
-          </p>
-        )}
+      {error && (
+        <p className="mb-6 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>
+      )}
+      {result?.usedFallback && (
+        <p className="mb-6 rounded-lg border border-gold bg-gold-light/40 px-4 py-2 text-sm text-emerald">
+          The AI model was unavailable, so this brief was built with a simpler
+          rule-based fallback
+          {result.fallbackReason ? `: ${result.fallbackReason}` : "."} Review it
+          carefully.
+        </p>
+      )}
 
       {result && (
         <>
@@ -111,7 +111,18 @@ export default function BriefReadyApp() {
           </div>
         </>
       )}
-      </main>
     </>
+  );
+
+  return (
+    <LandingExperience
+      value={message}
+      onChange={setMessage}
+      onAnalyze={handleAnalyze}
+      loading={loading}
+      textareaRef={textareaRef}
+      scroll={scroll}
+      results={resultsContent}
+    />
   );
 }
