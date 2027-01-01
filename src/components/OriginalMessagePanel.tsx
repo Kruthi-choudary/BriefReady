@@ -51,7 +51,7 @@ export default function OriginalMessagePanel({
   );
 
   return (
-    <div className="sticky top-8 max-h-[calc(100vh-4rem)] overflow-y-auto scrollbar-thin rounded-2xl border border-gold/40 bg-white/60 p-8">
+    <div className="sticky top-8 max-h-[calc(100vh-4rem)] overflow-y-auto scrollbar-thin rounded-2xl border border-gold/40 bg-white/75 p-8 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-sm">
       <p className="mb-4 font-display text-sm uppercase tracking-[0.2em] text-gold">
         01 — Original message
       </p>

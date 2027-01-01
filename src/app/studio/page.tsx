@@ -36,10 +36,13 @@ export default function StudioPage() {
             "linear-gradient(to bottom, rgba(4,20,15,0.92) 0%, rgba(14,59,44,0.35) 16%, rgba(14,59,44,0.1) 32%, transparent 48%)," +
             "radial-gradient(ellipse 70% 50% at 8% 0%, rgba(14,59,44,0.16), transparent 60%)," +
             "radial-gradient(ellipse 60% 45% at 100% 8%, rgba(184,145,47,0.14), transparent 60%)," +
-            "radial-gradient(ellipse 65% 50% at 0% 100%, rgba(14,59,44,0.1), transparent 60%)",
+            "radial-gradient(ellipse 65% 55% at 4% 55%, rgba(14,59,44,0.1), transparent 65%)," +
+            "radial-gradient(ellipse 60% 50% at 96% 60%, rgba(184,145,47,0.08), transparent 65%)," +
+            "radial-gradient(ellipse 70% 55% at 10% 100%, rgba(14,59,44,0.12), transparent 65%)," +
+            "radial-gradient(ellipse 60% 45% at 95% 100%, rgba(184,145,47,0.09), transparent 65%)",
         }}
       />
-      <main className="mx-auto min-h-screen w-full max-w-[1440px] px-10 py-10">
+      <main className="mx-auto min-h-screen w-full max-w-[1440px] px-10 py-10 font-[family-name:var(--font-space-grotesk)]">
       <header className="mb-8 flex items-baseline justify-between">
         <div>
           <h1 className="font-display text-4xl text-ivory">BriefReady Studio</h1>
@@ -96,7 +99,7 @@ export default function StudioPage() {
 
           <div className="mt-8 grid grid-cols-2 gap-8">
             <QuestionsPanel questions={result.questions} />
-            <div className="rounded-2xl border border-gold/40 bg-white/70 p-6">
+            <div className="rounded-2xl border border-gold/40 bg-white/80 p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-sm">
               <div className="flex items-center justify-between">
                 <p className="font-display text-sm uppercase tracking-[0.2em] text-gold">
                   Draft brief
