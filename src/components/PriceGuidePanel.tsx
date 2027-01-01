@@ -39,16 +39,16 @@ export default function PriceGuidePanel() {
   const high = hasRange ? rate * Math.max(minHours, maxHours) : null;
 
   return (
-    <div className="rounded-2xl border border-dashed border-gold/50 bg-ivory/70 p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-md">
+    <div className="rounded-2xl border border-dashed border-gold/60 bg-[#EFE9D8] p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)]">
       <p className="font-display text-sm uppercase tracking-[0.2em] text-[#6B4E16]">
         Price guide — private
       </p>
-      <p className="mt-1 text-xs text-emerald/50">
+      <p className="mt-1 text-xs text-emerald/70">
         Only you see this. Never included in the copied brief or questions.
       </p>
 
       <div className="mt-4 grid grid-cols-3 gap-3">
-        <label className="text-xs text-emerald/60">
+        <label className="text-xs text-emerald/80">
           Hourly rate
           <input
             type="number"
@@ -59,7 +59,7 @@ export default function PriceGuidePanel() {
             className="mt-1 w-full rounded-lg border border-gold/40 bg-ivory px-2 py-1.5 text-sm text-emerald outline-none focus:border-gold"
           />
         </label>
-        <label className="text-xs text-emerald/60">
+        <label className="text-xs text-emerald/80">
           Min hours
           <input
             type="number"
@@ -70,7 +70,7 @@ export default function PriceGuidePanel() {
             className="mt-1 w-full rounded-lg border border-gold/40 bg-ivory px-2 py-1.5 text-sm text-emerald outline-none focus:border-gold"
           />
         </label>
-        <label className="text-xs text-emerald/60">
+        <label className="text-xs text-emerald/80">
           Max hours
           <input
             type="number"
@@ -89,10 +89,10 @@ export default function PriceGuidePanel() {
             {low!.toLocaleString()} – {high!.toLocaleString()}
           </p>
         ) : (
-          <p className="text-sm text-emerald/50">Enter a rate and hours to see a range.</p>
+          <p className="text-sm text-emerald/70">Enter a rate and hours to see a range.</p>
         )}
       </div>
-      <p className="mt-2 text-xs italic text-emerald/50">
+      <p className="mt-2 text-xs italic text-emerald/70">
         Suggestion only, not a quote. Missing details can change it.
       </p>
     </div>

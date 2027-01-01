@@ -18,10 +18,10 @@ export interface StorySection {
 
 export const STORY_SECTIONS: StorySection[] = [
   { kind: "hero", cube: { position: [1.6, 0.4, 0], scale: 1 } },
-  { kind: "chapter", title: "It starts with one message.", cube: { position: [-2.7, 0, 0], scale: 0.42 } },
-  { kind: "chapter", title: "Then everyone guesses.", cube: { position: [2.7, 0, 0], scale: 0.42 } },
-  { kind: "chapter", title: "Find what was said.", cube: { position: [-2.7, 0, 0], scale: 0.42 } },
-  { kind: "chapter", title: "Question what wasn't clear.", cube: { position: [2.7, 0, 0], scale: 0.42 } },
+  { kind: "chapter", title: "It starts with one message from a client.", cube: { position: [-2.7, 0, 0], scale: 0.42 } },
+  { kind: "chapter", title: "You guess what they meant — and hope you guessed right.", cube: { position: [2.7, 0, 0], scale: 0.42 } },
+  { kind: "chapter", title: "BriefReady finds exactly what was confirmed, in their own words.", cube: { position: [-2.7, 0, 0], scale: 0.42 } },
+  { kind: "chapter", title: "And flags what's still unclear — before you quote a price.", cube: { position: [2.7, 0, 0], scale: 0.42 } },
   // Side margin, not centered — a centered overlay risked sitting right on
   // top of the CTA title depending on copy length/viewport height.
   { kind: "cta", title: "Now you're ready.", cube: { position: [-2.8, 0.2, 0], scale: 0.55 } },

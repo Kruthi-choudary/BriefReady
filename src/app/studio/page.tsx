@@ -113,32 +113,48 @@ export default function StudioPage() {
               />
               <DetailScorePanel points={result.points} />
               <PriceGuidePanel />
-            </div>
-            <ReviewChecklist
-              points={result.points}
-              featureItems={result.featureItems}
-              activeId={activeId}
-              onActivate={handleActivate}
-              onEditPoint={handleEditPoint}
-            />
-          </div>
-
-          <div className="mt-8 grid grid-cols-2 gap-8">
-            <QuestionsPanel questions={result.questions} />
-            <div className="rounded-2xl border border-gold/40 bg-ivory/70 p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-md">
-              <div className="flex items-center justify-between">
-                <p className="font-display text-sm uppercase tracking-[0.2em] text-[#6B4E16]">
-                  Draft brief
+              <QuestionsPanel questions={result.questions} />
+              <ReviewChecklist
+                points={result.points}
+                featureItems={result.featureItems}
+                activeId={activeId}
+                onActivate={handleActivate}
+                onEditPoint={handleEditPoint}
+                categories={["process"]}
+                showHeader={false}
+              />
+              <div className="gold-rule opacity-60" />
+              <div className="flex min-h-[170px] flex-col rounded-2xl border border-gold/40 bg-ivory/70 p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-md">
+                <div className="flex items-center justify-between">
+                  <p className="font-display text-sm uppercase tracking-[0.2em] text-[#6B4E16]">
+                    Draft brief
+                  </p>
+                  <CopyButton
+                    text={buildBriefText(result.points, result.featureItems, result.negativeStatements)}
+                    label="Copy brief"
+                  />
+                </div>
+                <p className="mt-3 text-sm text-emerald/60">
+                  Copies the checklist above as plain text, ready to paste into an
+                  email or proposal. Never includes the private price guide.
                 </p>
-                <CopyButton
-                  text={buildBriefText(result.points, result.featureItems, result.negativeStatements)}
-                  label="Copy brief"
-                />
               </div>
-              <p className="mt-3 text-sm text-emerald/60">
-                Copies the checklist above as plain text, ready to paste into an
-                email or proposal. Never includes the private price guide.
-              </p>
+            </div>
+            <div className="space-y-8">
+              <ReviewChecklist
+                points={result.points}
+                featureItems={result.featureItems}
+                activeId={activeId}
+                onActivate={handleActivate}
+                onEditPoint={handleEditPoint}
+                categories={["scope", "content", "constraints", "timeline"]}
+              />
+              {result.negativeStatements.length > 0 && (
+                <>
+                  <div className="gold-rule opacity-60" />
+                  <NotIncludedPanel items={result.negativeStatements} />
+                </>
+              )}
             </div>
           </div>
 
@@ -148,9 +164,8 @@ export default function StudioPage() {
             </div>
           )}
 
-          {(result.negativeStatements.length > 0 || result.otherNotes.length > 0) && (
-            <div className="mt-8 grid grid-cols-2 gap-8">
-              <NotIncludedPanel items={result.negativeStatements} />
+          {result.otherNotes.length > 0 && (
+            <div className="mt-8">
               <OtherNotesPanel notes={result.otherNotes} />
             </div>
           )}
