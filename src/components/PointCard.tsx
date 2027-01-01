@@ -40,7 +40,7 @@ export default function PointCard({
 
   return (
     <div
-      className={`rounded-2xl border bg-white/70 p-5 shadow-sm transition-all ${
+      className={`rounded-2xl border bg-ivory/70 p-5 shadow-sm transition-all ${
         isActive ? "border-emerald ring-2 ring-emerald/30" : "border-gold/30"
       }`}
     >
@@ -91,7 +91,7 @@ export default function PointCard({
           <select
             value={draftStatus}
             onChange={(e) => setDraftStatus(e.target.value as PointStatus)}
-            className="w-full rounded-lg border border-gold/50 bg-white px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-gold/50 bg-ivory px-3 py-2 text-sm"
           >
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>
@@ -104,14 +104,14 @@ export default function PointCard({
             onChange={(e) => setDraftQuote(e.target.value)}
             placeholder="Supporting quote or note from the client (optional)"
             rows={2}
-            className="w-full rounded-lg border border-gold/50 bg-white px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-gold/50 bg-ivory px-3 py-2 text-sm"
           />
           <textarea
             value={draftNote}
             onChange={(e) => setDraftNote(e.target.value)}
             placeholder="Your own note"
             rows={2}
-            className="w-full rounded-lg border border-gold/50 bg-white px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-gold/50 bg-ivory px-3 py-2 text-sm"
           />
           <div className="flex gap-2">
             <button

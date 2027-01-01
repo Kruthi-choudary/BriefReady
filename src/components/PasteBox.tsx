@@ -16,7 +16,7 @@ export default function PasteBox({
   loading: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-gold/40 bg-white/80 p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-sm">
+    <div className="rounded-2xl border border-gold/40 bg-ivory/70 p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-md">
       <div className="mb-3 flex items-center justify-between">
         <p className="font-display text-sm uppercase tracking-[0.2em] text-gold">
           Paste the client&apos;s message
@@ -30,7 +30,7 @@ export default function PasteBox({
         onChange={(e) => onChange(e.target.value.slice(0, MAX_LEN))}
         rows={6}
         placeholder="Paste the first request exactly as the client sent it..."
-        className="w-full resize-none rounded-xl border border-gold/30 bg-white p-4 text-base leading-relaxed text-emerald outline-none focus:border-gold"
+        className="w-full resize-none rounded-xl border border-gold/30 bg-ivory p-4 text-base leading-relaxed text-emerald outline-none focus:border-gold"
       />
       <div className="mt-4 flex items-center justify-between">
         <div className="flex gap-2">
