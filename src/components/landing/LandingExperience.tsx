@@ -6,6 +6,8 @@ import { useSmoothScroll } from "@/lib/motion/useSmoothScroll";
 import { getGsap, prefersReducedMotion } from "@/lib/motion/scroll";
 import NameReveal from "./NameReveal";
 import DeskHero from "./DeskHero";
+import ScrollStory from "./ScrollStory";
+import ClosingSection from "./ClosingSection";
 
 export default function LandingExperience({
   value,
@@ -66,6 +68,10 @@ export default function LandingExperience({
     return () => ctx.revert();
   }, []);
 
+  function goToPaste() {
+    scroll.scrollToSelector("#paste-box", () => textareaRef?.current?.focus());
+  }
+
   return (
     <div className="relative">
       <div
@@ -85,9 +91,7 @@ export default function LandingExperience({
 
       <button
         type="button"
-        onClick={() =>
-          scroll.scrollToSelector("#paste-box", () => textareaRef?.current?.focus())
-        }
+        onClick={goToPaste}
         className="pointer-events-auto fixed right-6 top-6 z-[60] rounded-full border border-gold bg-ivory/90 px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wide text-emerald shadow-lg transition-transform hover:-translate-y-0.5 cursor-pointer"
       >
         Skip to paste →
@@ -107,6 +111,9 @@ export default function LandingExperience({
         loading={loading}
         textareaRef={textareaRef}
       />
+
+      <ScrollStory />
+      <ClosingSection onGoToPaste={goToPaste} />
     </div>
   );
 }
