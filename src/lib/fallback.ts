@@ -4,11 +4,28 @@ import { locateQuote } from "./quotes";
 import { splitSentences } from "./sentences";
 import { TEMPLATE_POINTS, TemplatePointId, templatePoint } from "./template";
 import { buildCoverageNotes } from "./coverage";
+import { buildNoProjectResult } from "./no-project-result";
+import { ensureClarifyingQuestions } from "./verify";
 
 // Used only when the AI call fails. Deliberately conservative: a keyword hit
 // is never enough to call something "Confirmed" — at best it becomes
 // "Unclear" so the freelancer knows to check it, never a presented fact.
 const KEYWORDS: Record<TemplatePointId, string[]> = {
+  deliverable: [
+    "website",
+    "site",
+    "app",
+    "application",
+    "platform",
+    "build",
+    "create",
+    "develop",
+    "design",
+    "need",
+    "want",
+    "looking for",
+    "project",
+  ],
   pages: ["pages", "sections", "screens", "page"],
   features: ["feature", "form", "payment", "pay", "gallery", "booking", "login", "search", "chat", "cart"],
   written_content: ["write", "copy", "text", "content"],
@@ -20,6 +37,38 @@ const KEYWORDS: Record<TemplatePointId, string[]> = {
   definition_of_done: ["done", "finished", "complete", "delivered", "final"],
   approver: ["approve", "approval", "sign off", "sign-off", "accept"],
 };
+
+// A focused, high-confidence set used ONLY to decide "is this a project
+// request at all" — deliberately narrower than KEYWORDS.deliverable above.
+// That broader list is fine to be loose (a weak hit there just makes one
+// point "unclear", reviewed by a human either way), but this gate decides
+// whether to show a brief at all, so it needs real, low-ambiguity nouns for
+// "a thing to be built on the web" rather than generic verbs like
+// "need"/"want"/"create" or words like "project" that show up in plenty of
+// sentences that aren't new project requests.
+const PROJECT_SIGNAL_WORDS = [
+  "website",
+  "web site",
+  "webpage",
+  "web page",
+  "landing page",
+  "site",
+  "app",
+  "application",
+  "platform",
+  "portal",
+  "online store",
+  "storefront",
+  "system",
+  "software",
+  "build",
+  "develop",
+];
+
+function hasProjectSignal(text: string): boolean {
+  const lower = text.toLowerCase();
+  return PROJECT_SIGNAL_WORDS.some((w) => lower.includes(w));
+}
 
 // Generic negation cues — not tied to any specific example wording.
 const NEGATION_PATTERNS: RegExp[] = [
@@ -73,6 +122,17 @@ export function runFallback(originalText: string): AnalyzeResult {
     };
   });
 
+  // No high-confidence "thing to be built" noun anywhere in the message —
+  // the deterministic signal we have without an AI call says there's
+  // nothing here to build a brief from. Coarser than the AI path's real
+  // semantic judgment, but it's an honest, non-fabricating fallback.
+  if (!hasProjectSignal(originalText)) {
+    return buildNoProjectResult({
+      usedFallback: true,
+      fallbackReason: "The AI model was unavailable.",
+    });
+  }
+
   const vagueMatches = findVaguePhrases(originalText);
   const seen = new Set<string>();
   const vagueWords = vagueMatches
@@ -99,7 +159,7 @@ export function runFallback(originalText: string): AnalyzeResult {
     };
   });
 
-  const questions: AiQuestion[] = points
+  const baseQuestions: AiQuestion[] = points
     .filter((p) => p.status !== "confirmed")
     .map((p, i) => {
       const tp = templatePoint(p.id);
@@ -112,8 +172,10 @@ export function runFallback(originalText: string): AnalyzeResult {
         optionB: null,
         optionC: null,
       } as AiQuestion;
-    })
-    .sort(priorityOrder);
+    });
+  const questions = ensureClarifyingQuestions(baseQuestions, vagueWords, []).sort(
+    priorityOrder,
+  );
 
   const otherNotes = buildCoverageNotes(originalText, {
     points,
@@ -133,6 +195,7 @@ export function runFallback(originalText: string): AnalyzeResult {
     otherNotes,
     usedFallback: true,
     fallbackReason: null,
+    noProjectRequestFound: false,
   };
 }
 

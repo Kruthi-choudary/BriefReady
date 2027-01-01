@@ -1,8 +1,9 @@
-// The fixed 10-point brief template. The AI classifies evidence against these
+// The fixed brief template. The AI classifies evidence against these
 // exact points — it never invents new ones. This is what keeps the brief
 // bounded to a known, explainable checklist instead of an open-ended list
 // the model could pad or drift.
 export type TemplatePointId =
+  | "deliverable"
   | "pages"
   | "features"
   | "written_content"
@@ -29,6 +30,12 @@ export interface TemplatePoint {
 }
 
 export const TEMPLATE_POINTS: TemplatePoint[] = [
+  {
+    id: "deliverable",
+    category: "scope",
+    label: "What is being built",
+    hint: "The kind of site, app, or deliverable the client is asking for, in their own words.",
+  },
   {
     id: "pages",
     category: "scope",
@@ -99,6 +106,7 @@ export const TEMPLATE_POINT_IDS = TEMPLATE_POINTS.map((p) => p.id) as [
 // The four points that must be Confirmed before quoting — the rest are
 // good to have but don't block a quote.
 export const READY_TO_QUOTE_GATING_IDS: TemplatePointId[] = [
+  "deliverable",
   "pages",
   "features",
   "deadline",

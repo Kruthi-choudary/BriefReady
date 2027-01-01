@@ -11,6 +11,7 @@ import { locateQuote } from "./quotes";
 import { containsVaguePhrase } from "./vague-words";
 import { TEMPLATE_POINT_IDS } from "./template";
 import { buildCoverageNotes } from "./coverage";
+import { buildNoProjectResult } from "./no-project-result";
 
 const PRIORITY_RANK: Record<AiQuestion["priority"], number> = { high: 0, medium: 1, low: 2 };
 
@@ -92,6 +93,10 @@ export function verifyAnalysis(
   maskedText: string,
   originalText: string,
 ): AnalyzeResult {
+  if (ai.isProjectRequest === false) {
+    return buildNoProjectResult();
+  }
+
   const points: VerifiedPoint[] = TEMPLATE_POINT_IDS.map((id) =>
     verifyPoint(
       ai.points.find((p) => p.id === id),
@@ -178,9 +183,11 @@ export function verifyAnalysis(
     }
   }
 
-  const questions = ai.questions
-    .filter((q) => q.text && q.text.trim().length > 0)
-    .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+  const questions = ensureClarifyingQuestions(
+    ai.questions.filter((q) => q.text && q.text.trim().length > 0),
+    vagueWords,
+    featureItems,
+  ).sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
 
   const expectations = ai.expectations.filter((e) =>
     locateQuote(maskedText, e.quote),
@@ -205,5 +212,49 @@ export function verifyAnalysis(
     otherNotes,
     usedFallback: false,
     fallbackReason: null,
+    noProjectRequestFound: false,
   };
+}
+
+// Every open-ended/vague item and every unresolved feature item must lead to
+// a question the freelancer can actually ask — never just a flag with no
+// follow-up. If the model already asked about it (its question text contains
+// the same quote), don't add a redundant one; otherwise add a plain one here
+// so the rule holds regardless of what the model remembered to do.
+export function ensureClarifyingQuestions(
+  questions: AiQuestion[],
+  vagueWords: VerifiedVagueWord[],
+  featureItems: VerifiedFeatureItem[],
+): AiQuestion[] {
+  const result = [...questions];
+  const isCovered = (quote: string) => result.some((q) => q.text.includes(quote));
+  let n = 0;
+
+  for (const v of vagueWords) {
+    if (isCovered(v.quote)) continue;
+    result.push({
+      id: `auto-vague-${n++}`,
+      relatedPointId: null,
+      text: `Can you clarify exactly what you mean by "${v.quote}"?`,
+      priority: "medium",
+      optionA: null,
+      optionB: null,
+      optionC: null,
+    });
+  }
+
+  for (const f of featureItems) {
+    if (f.status !== "unclear" || isCovered(f.quote)) continue;
+    result.push({
+      id: `auto-feature-${n++}`,
+      relatedPointId: "features",
+      text: `Can you confirm exactly what you mean by "${f.quote}"?`,
+      priority: "medium",
+      optionA: null,
+      optionB: null,
+      optionC: null,
+    });
+  }
+
+  return result;
 }

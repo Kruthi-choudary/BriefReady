@@ -3,6 +3,8 @@ import { computeDetailScore, isReadyToQuote, readyToQuoteBlockers } from "../sco
 import type { VerifiedPoint } from "../schema";
 import { TEMPLATE_POINT_IDS } from "../template";
 
+const N = TEMPLATE_POINT_IDS.length;
+
 function pointsWith(statuses: VerifiedPoint["status"][]): VerifiedPoint[] {
   return TEMPLATE_POINT_IDS.map((id, i) => ({
     id,
@@ -17,50 +19,47 @@ function pointsWith(statuses: VerifiedPoint["status"][]): VerifiedPoint[] {
   }));
 }
 
-// Template order: pages, features, written_content, visual_style, deadline,
-// budget, review_rounds, hosting_domain, definition_of_done, approver.
-// Gating points (indices): pages=0, features=1, deadline=4, definition_of_done=8.
+// Template order: deliverable, pages, features, written_content,
+// visual_style, deadline, budget, review_rounds, hosting_domain,
+// definition_of_done, approver.
+// Gating points (indices): deliverable=0, pages=1, features=2, deadline=5,
+// definition_of_done=9.
 
 describe("computeDetailScore", () => {
-  it("matches the worked example from the brief: 1 clear, 4 unclear, 5 missing -> 30%", () => {
-    const statuses: VerifiedPoint["status"][] = [
-      "confirmed",
-      "unclear",
-      "unclear",
-      "unclear",
-      "unclear",
-      "missing",
-      "missing",
-      "missing",
-      "missing",
-      "missing",
-    ];
+  it("weighs confirmed=1, unclear=0.5, missing=0 as a percentage of all points", () => {
+    const statuses: VerifiedPoint["status"][] = Array(N).fill("missing");
+    statuses[0] = "confirmed";
+    statuses[1] = "unclear";
+    statuses[2] = "unclear";
+    statuses[3] = "unclear";
+    statuses[4] = "unclear";
     const score = computeDetailScore(pointsWith(statuses));
-    expect(score.percent).toBe(30);
+    const expectedPercent = Math.round(((1 + 4 * 0.5) / N) * 100);
+    expect(score.percent).toBe(expectedPercent);
     expect(score.confirmed).toBe(1);
     expect(score.unclear).toBe(4);
-    expect(score.missing).toBe(5);
+    expect(score.missing).toBe(N - 5);
   });
 
-  it("is 100% with all 10 confirmed and counts match", () => {
-    const score = computeDetailScore(pointsWith(Array(10).fill("confirmed")));
+  it("is 100% with every point confirmed and counts match", () => {
+    const score = computeDetailScore(pointsWith(Array(N).fill("confirmed")));
     expect(score.percent).toBe(100);
-    expect(score.confirmed).toBe(10);
+    expect(score.confirmed).toBe(N);
     expect(score.unclear).toBe(0);
     expect(score.missing).toBe(0);
   });
 
   it("is 0% when every point is missing", () => {
-    const score = computeDetailScore(pointsWith(Array(10).fill("missing")));
+    const score = computeDetailScore(pointsWith(Array(N).fill("missing")));
     expect(score.percent).toBe(0);
-    expect(score.missing).toBe(10);
+    expect(score.missing).toBe(N);
   });
 });
 
 describe("readyToQuote", () => {
-  it("only gates on pages, features, deadline, and definition of done", () => {
-    // Everything confirmed except a non-gating point (visual_style, index 3).
-    const statuses = Array(10).fill("confirmed") as VerifiedPoint["status"][];
+  it("only gates on deliverable, pages, features, deadline, and definition of done", () => {
+    // Everything confirmed except a non-gating point (written_content, index 3).
+    const statuses = Array(N).fill("confirmed") as VerifiedPoint["status"][];
     statuses[3] = "unclear";
     const points = pointsWith(statuses);
     expect(isReadyToQuote(points)).toBe(true);
@@ -68,8 +67,8 @@ describe("readyToQuote", () => {
   });
 
   it("is not ready while a gating point (e.g. deadline) isn't confirmed", () => {
-    const statuses = Array(10).fill("confirmed") as VerifiedPoint["status"][];
-    statuses[4] = "unclear"; // deadline
+    const statuses = Array(N).fill("confirmed") as VerifiedPoint["status"][];
+    statuses[5] = "unclear"; // deadline
     const points = pointsWith(statuses);
     expect(isReadyToQuote(points)).toBe(false);
     const blockers = readyToQuoteBlockers(points);
@@ -77,12 +76,13 @@ describe("readyToQuote", () => {
     expect(blockers[0].id).toBe("deadline");
   });
 
-  it("is ready once all four gating points are confirmed, regardless of the rest", () => {
-    const statuses = Array(10).fill("missing") as VerifiedPoint["status"][];
-    statuses[0] = "confirmed"; // pages
-    statuses[1] = "confirmed"; // features
-    statuses[4] = "confirmed"; // deadline
-    statuses[8] = "confirmed"; // definition_of_done
+  it("is ready once all gating points are confirmed, regardless of the rest", () => {
+    const statuses = Array(N).fill("missing") as VerifiedPoint["status"][];
+    statuses[0] = "confirmed"; // deliverable
+    statuses[1] = "confirmed"; // pages
+    statuses[2] = "confirmed"; // features
+    statuses[5] = "confirmed"; // deadline
+    statuses[9] = "confirmed"; // definition_of_done
     const points = pointsWith(statuses);
     expect(isReadyToQuote(points)).toBe(true);
     expect(readyToQuoteBlockers(points)).toHaveLength(0);

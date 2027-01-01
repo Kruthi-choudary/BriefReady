@@ -7,6 +7,8 @@ import { SYSTEM_PROMPT, buildUserPrompt, RETRY_SUFFIX } from "@/lib/prompt";
 import { AiAnalysisSchema } from "@/lib/schema";
 import { verifyAnalysis } from "@/lib/verify";
 import { runFallback } from "@/lib/fallback";
+import { buildNoProjectResult } from "@/lib/no-project-result";
+import { looksTooShortToBeARequest } from "@/lib/too-short";
 
 const RequestSchema = z.object({
   message: z.string().min(1).max(8000),
@@ -43,6 +45,11 @@ export async function POST(req: NextRequest) {
   }
 
   const originalText = parsedBody.data.message;
+
+  if (looksTooShortToBeARequest(originalText)) {
+    return NextResponse.json({ ...buildNoProjectResult(), rateLimitRemaining: remaining });
+  }
+
   const { maskedText } = maskPII(originalText);
   const userPrompt = buildUserPrompt(maskedText);
 
@@ -50,7 +57,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const analysis = await getValidatedAnalysis(userPrompt);
-    const result = verifyAnalysis(analysis, maskedText, originalText);
+    const result = verifyAnalysis(analysis, maskedText, maskedText);
     return NextResponse.json({ ...result, rateLimitRemaining: remaining });
   } catch (err) {
     fallbackReason = err instanceof Error ? err.message : "Unknown AI error.";
@@ -58,7 +65,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const analysis = await getValidatedAnalysis(userPrompt + RETRY_SUFFIX);
-    const result = verifyAnalysis(analysis, maskedText, originalText);
+    const result = verifyAnalysis(analysis, maskedText, maskedText);
     return NextResponse.json({ ...result, rateLimitRemaining: remaining });
   } catch (err) {
     if (!(err instanceof GroqError)) {
@@ -68,7 +75,10 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const fallbackResult = runFallback(originalText);
+  // Defense-in-depth: the fallback path must see the same masked text as
+  // the AI path, never the raw original, in case a caller bypasses the
+  // client-side masking step.
+  const fallbackResult = runFallback(maskedText);
   return NextResponse.json({
     ...fallbackResult,
     fallbackReason: fallbackReason ?? "The AI model was unavailable.",

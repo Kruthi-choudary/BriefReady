@@ -14,7 +14,7 @@ export interface DetailScore {
   missing: number;
 }
 
-// 10 fixed points, confirmed=1 / unclear=0.5 / missing=0, as a percentage,
+// The fixed points, confirmed=1 / unclear=0.5 / missing=0, as a percentage,
 // plus the raw counts behind it.
 export function computeDetailScore(points: VerifiedPoint[]): DetailScore {
   if (points.length === 0) return { percent: 0, confirmed: 0, unclear: 0, missing: 0 };
@@ -36,8 +36,8 @@ export interface Blocker {
   status: VerifiedPoint["status"];
 }
 
-// Only the four points that actually block quoting — pages, features,
-// deadline, and definition of done. The other six are good to have but
+// Only the points that actually block quoting — see
+// template.ts#READY_TO_QUOTE_GATING_IDS. The rest are good to have but
 // don't gate "ready to quote".
 export function readyToQuoteBlockers(points: VerifiedPoint[]): Blocker[] {
   return points

@@ -23,6 +23,7 @@ describe("rule: every feature gets its own item, mixed statements split, tentati
   it("coaching classes: 'batch timings and other details' splits into confirmed + unclear", () => {
     const text = `Parents should see batch timings and other details. Maybe we can add a fee calculator later.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints(),
       vagueWords: [{ quote: "other details", reason: "unspecified" }],
       negativeStatements: [],
@@ -43,6 +44,7 @@ describe("rule: every feature gets its own item, mixed statements split, tentati
   it("online store: distinct features (cart, reviews, wishlist) each get their own confirmed/unclear item", () => {
     const text = `We need a shopping cart and customer reviews. Possibly a wishlist feature too.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints(),
       vagueWords: [],
       negativeStatements: [],
@@ -65,6 +67,7 @@ describe("rule: every feature gets its own item, mixed statements split, tentati
   it("solo consultant: a single clearly-stated feature keeps the point confirmed", () => {
     const text = `I just need a contact form on the site.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints(),
       vagueWords: [],
       negativeStatements: [],
@@ -82,6 +85,7 @@ describe("rule: negative statements are never dropped", () => {
   it("coaching classes: 'don't want a blog' is kept under Not included", () => {
     const text = `We want a website. We don't want a blog section.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints(),
       vagueWords: [],
       negativeStatements: [{ quote: "We don't want a blog section.", note: "Blog excluded" }],
@@ -97,6 +101,7 @@ describe("rule: negative statements are never dropped", () => {
   it("online store: 'no cash on delivery' is kept under Not included", () => {
     const text = `We sell handmade candles. No cash on delivery, please.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints(),
       vagueWords: [],
       negativeStatements: [{ quote: "No cash on delivery, please.", note: "COD excluded" }],
@@ -112,6 +117,7 @@ describe("rule: negative statements are never dropped", () => {
   it("solo consultant: 'not interested in social media icons' is kept", () => {
     const text = `Keep it minimal. Not interested in social media icons on every page.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints(),
       vagueWords: [{ quote: "minimal", reason: "subjective" }],
       negativeStatements: [
@@ -131,6 +137,7 @@ describe("rule: a negation clashing with a request becomes one Unclear item, nei
   it("coaching classes: no contact form vs. visitors should email directly", () => {
     const text = `We don't want a contact form. Visitors should be able to email us directly.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints().map((p) =>
         p.id === "features"
           ? { ...p, status: "confirmed" as const, quote: "Visitors should be able to email us directly.", note: "Email contact" }
@@ -171,6 +178,7 @@ describe("rule: a negation clashing with a request becomes one Unclear item, nei
   it("online store: no returns vs. a 30-day return policy mentioned elsewhere", () => {
     const text = `No returns accepted. Actually we do offer a 30-day return policy for unopened items.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints().map((p) =>
         p.id === "definition_of_done"
           ? { ...p, status: "confirmed" as const, quote: "we do offer a 30-day return policy for unopened items", note: "Returns policy" }
@@ -197,6 +205,7 @@ describe("rule: a negation clashing with a request becomes one Unclear item, nei
   it("solo consultant: drops a contradiction whose quotes cannot be verified in this very different text", () => {
     const text = `I want a portfolio site with three projects.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints(),
       vagueWords: [],
       negativeStatements: [],
@@ -222,6 +231,7 @@ describe("rule: questions sorted high -> medium -> low, across different request
   for (const { domain, text } of cases) {
     it(`${domain}: out-of-order priorities come back sorted`, () => {
       const analysis: AiAnalysis = {
+        isProjectRequest: true,
         points: emptyPoints(),
         vagueWords: [],
         negativeStatements: [],
@@ -244,6 +254,7 @@ describe("rule: every sentence is covered by a quote or surfaced as a note, acro
   it("coaching classes: an unrelated aside is surfaced, not lost", () => {
     const text = `We want a website. My brother tried building one himself but gave up.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints().map((p) =>
         p.id === "pages" ? { ...p, status: "confirmed" as const, quote: "We want a website.", note: "Website" } : p,
       ),
@@ -261,6 +272,7 @@ describe("rule: every sentence is covered by a quote or surfaced as a note, acro
   it("online store: a shipping-region aside is surfaced when nothing else quotes it", () => {
     const text = `We sell candles. We only ship within the country for now.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints().map((p) =>
         p.id === "pages" ? { ...p, status: "confirmed" as const, quote: "We sell candles.", note: "Store" } : p,
       ),
@@ -278,6 +290,7 @@ describe("rule: every sentence is covered by a quote or surfaced as a note, acro
   it("solo consultant: nothing is lost when every sentence is already quoted", () => {
     const text = `I need a portfolio site. It should list three projects.`;
     const analysis: AiAnalysis = {
+      isProjectRequest: true,
       points: emptyPoints().map((p, i) =>
         i < 2 ? { ...p, status: "confirmed" as const, quote: i === 0 ? "I need a portfolio site." : "It should list three projects.", note: "x" } : p,
       ),
@@ -308,12 +321,12 @@ describe("rule: detail score and ready-to-quote meter, across different requests
     const score = computeDetailScore(points);
     expect(score.confirmed).toBe(3);
     expect(score.unclear).toBe(3);
-    expect(score.missing).toBe(4);
+    expect(score.missing).toBe(emptyPoints().length - 6);
     expect(isReadyToQuote(points)).toBe(false);
   });
 
-  it("online store: all four gating points confirmed is ready regardless of the rest", () => {
-    const gating = new Set(["pages", "features", "deadline", "definition_of_done"]);
+  it("online store: all gating points confirmed is ready regardless of the rest", () => {
+    const gating = new Set(["deliverable", "pages", "features", "deadline", "definition_of_done"]);
     const points = emptyPoints().map((p) => ({
       ...p,
       status: gating.has(p.id) ? ("confirmed" as const) : ("missing" as const),
@@ -329,7 +342,7 @@ describe("rule: detail score and ready-to-quote meter, across different requests
   });
 
   it("solo consultant: missing a single gating point still blocks quoting", () => {
-    const gating = ["pages", "features", "deadline", "definition_of_done"];
+    const gating = ["deliverable", "pages", "features", "deadline", "definition_of_done"];
     const points = emptyPoints().map((p) => ({
       ...p,
       status: gating.includes(p.id) && p.id !== "deadline" ? ("confirmed" as const) : ("missing" as const),

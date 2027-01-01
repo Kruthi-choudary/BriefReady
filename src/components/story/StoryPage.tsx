@@ -5,10 +5,11 @@ import dynamic from "next/dynamic";
 import { prefersReducedMotion } from "@/lib/motion/scroll";
 import { hasWebGL } from "@/lib/webgl";
 import StoryFallback from "./StoryFallback";
+import StoryLoading from "./StoryLoading";
 
 const StoryExperience = dynamic(() => import("./StoryExperience"), {
   ssr: false,
-  loading: () => <StoryFallback />,
+  loading: () => <StoryLoading />,
 });
 
 export default function StoryPage() {
@@ -21,6 +22,9 @@ export default function StoryPage() {
     setCanUse3D(hasWebGL() && !prefersReducedMotion());
   }, []);
 
-  if (canUse3D === null) return <StoryFallback />;
+  // Not yet determined — show a neutral placeholder that matches the real
+  // hero's background rather than the (visually distinct) no-WebGL
+  // fallback, so most visitors never see a flash of a different design.
+  if (canUse3D === null) return <StoryLoading />;
   return canUse3D ? <StoryExperience /> : <StoryFallback />;
 }

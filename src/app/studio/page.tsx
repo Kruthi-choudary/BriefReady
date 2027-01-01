@@ -88,7 +88,19 @@ export default function StudioPage() {
         )}
       </div>
 
-      {result && (
+      {result?.noProjectRequestFound && (
+        <div className="rounded-2xl border border-gold/40 bg-ivory/70 p-6 text-center shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1)] backdrop-blur-md">
+          <p className="font-display text-lg text-emerald">
+            No project request was found in this message.
+          </p>
+          <p className="mt-2 text-sm text-emerald/70">
+            Paste the part of the client&apos;s message that describes what
+            they want built.
+          </p>
+        </div>
+      )}
+
+      {result && !result.noProjectRequestFound && (
         <>
           <GoldThreadConnector activeKey={activeId} />
           <div className="grid grid-cols-2 items-start gap-8">

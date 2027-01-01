@@ -41,4 +41,60 @@ describe("maskPII", () => {
     expect(maskedCount.emails).toBe(2);
     expect(maskedCount.phones).toBe(1);
   });
+
+  // --- Varied real-world phone formats (brackets, country codes, dots) ---
+
+  it("masks a bracketed area-code phone number", () => {
+    const { maskedText, maskedCount } = maskPII("Call (022) 2345-6789 during office hours.");
+    expect(maskedText).toContain("[phone hidden]");
+    expect(maskedText).not.toMatch(/\d{4,}/);
+    expect(maskedCount.phones).toBe(1);
+  });
+
+  it("masks a dot-separated phone number with no spaces", () => {
+    const { maskedText } = maskPII("Ping me on 098765.43210 anytime.");
+    expect(maskedText).toContain("[phone hidden]");
+  });
+
+  it("masks a US-style phone number with a country code", () => {
+    const { maskedText } = maskPII("US number: +1-555-123-4567.");
+    expect(maskedText).toContain("[phone hidden]");
+  });
+
+  it("masks a plain unbroken mobile number", () => {
+    const { maskedText } = maskPII("Ring 9876543210 before noon.");
+    expect(maskedText).toContain("[phone hidden]");
+  });
+
+  // --- Prices, dates, quantities, and years must never be masked ---
+
+  it("does not mask an ISO-style date even though it's digits and hyphens", () => {
+    const { maskedText } = maskPII("Launch by 2027-03-01 please.");
+    expect(maskedText).toBe("Launch by 2027-03-01 please.");
+  });
+
+  it("does not mask a DD/MM/YYYY date", () => {
+    const { maskedText } = maskPII("Deadline is 15/03/2027 for sure.");
+    expect(maskedText).toBe("Deadline is 15/03/2027 for sure.");
+  });
+
+  it("does not mask a bare year", () => {
+    const { maskedText } = maskPII("We started this business in 2019.");
+    expect(maskedText).toBe("We started this business in 2019.");
+  });
+
+  it("does not mask a large rupee budget figure even if digit-heavy", () => {
+    const { maskedText } = maskPII("Budget is around Rs. 1250000 for the whole project.");
+    expect(maskedText).toBe("Budget is around Rs. 1250000 for the whole project.");
+  });
+
+  it("does not mask a currency-symbol-prefixed price", () => {
+    const { maskedText } = maskPII("We can pay ₹1234567 total, paid in two parts.");
+    expect(maskedText).toBe("We can pay ₹1234567 total, paid in two parts.");
+  });
+
+  it("does not mask small quantities like page counts or revision rounds", () => {
+    const { maskedText } = maskPII("We need 5 pages and 3 rounds of revisions.");
+    expect(maskedText).toBe("We need 5 pages and 3 rounds of revisions.");
+  });
 });

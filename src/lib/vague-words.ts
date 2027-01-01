@@ -48,7 +48,12 @@ export const VAGUE_PHRASES: string[] = [
   "other details",
   "and more",
   "stuff",
+  "other stuff",
   "later",
+  "whatever",
+  "the usual",
+  "among other things",
+  "and whatnot",
 ];
 
 function escapeRegExp(s: string): string {

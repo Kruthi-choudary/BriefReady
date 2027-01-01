@@ -19,6 +19,7 @@ function baseAnalysis(overrides: Partial<AiAnalysis["points"][number]>[] = []): 
     contradictions: [],
     negativeStatements: [],
     featureItems: [],
+    isProjectRequest: true,
   };
 }
 
@@ -111,6 +112,7 @@ describe("verifyAnalysis", () => {
   it("demotes a confirmed point to unclear when it contradicts a negative statement", () => {
     const text = `We don't want a contact form. Visitors should be able to email us directly from the site.`;
     const analysis = baseAnalysis([
+      {},
       {},
       {
         status: "confirmed",
