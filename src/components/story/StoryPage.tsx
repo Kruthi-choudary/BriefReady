@@ -1,36 +1,26 @@
 "use client";
 
-import { useGoldThreadNav } from "@/components/transition/TransitionProvider";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { prefersReducedMotion } from "@/lib/motion/scroll";
+import { hasWebGL } from "@/lib/webgl";
+import StoryFallback from "./StoryFallback";
+
+const StoryExperience = dynamic(() => import("./StoryExperience"), {
+  ssr: false,
+  loading: () => <StoryFallback />,
+});
 
 export default function StoryPage() {
-  const { goTo } = useGoldThreadNav();
+  const [canUse3D, setCanUse3D] = useState<boolean | null>(null);
 
-  return (
-    <main className="bg-emerald relative min-h-screen w-full text-ivory">
-      <button
-        type="button"
-        onClick={() => goTo("/studio")}
-        className="fixed right-8 top-8 z-50 rounded-full border border-gold-light bg-gold px-6 py-2.5 font-display text-sm font-semibold tracking-wide text-ivory shadow-lg transition-transform hover:-translate-y-0.5 cursor-pointer"
-      >
-        Open the Studio
-      </button>
+  useEffect(() => {
+    // One-time client-only capability check (WebGL/matchMedia aren't
+    // available during SSR, so this can't be computed during render).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCanUse3D(hasWebGL() && !prefersReducedMotion());
+  }, []);
 
-      <section className="flex min-h-screen flex-col items-center justify-center px-10 text-center">
-        <h1 className="font-display text-[clamp(4rem,14vw,11rem)] leading-none">
-          Brief<span className="italic text-gold-light">Ready</span>
-        </h1>
-        <p className="mt-6 text-lg text-ivory/60">(story chapters go here)</p>
-      </section>
-
-      <section className="flex min-h-screen flex-col items-center justify-center px-10 text-center">
-        <button
-          type="button"
-          onClick={() => goTo("/studio")}
-          className="rounded-full border-2 border-gold-light bg-gold px-10 py-4 font-display text-lg font-semibold tracking-wide text-ivory shadow-lg cursor-pointer"
-        >
-          Open the Studio
-        </button>
-      </section>
-    </main>
-  );
+  if (canUse3D === null) return <StoryFallback />;
+  return canUse3D ? <StoryExperience /> : <StoryFallback />;
 }
