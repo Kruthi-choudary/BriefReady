@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter, Kalam } from "next/font/google";
+import MotionProvider from "@/components/MotionProvider";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fraunces.variable} ${inter.variable} ${kalam.variable} h-full antialiased`}
     >
       <body className="min-h-full min-w-[1280px] bg-ivory text-emerald">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );
