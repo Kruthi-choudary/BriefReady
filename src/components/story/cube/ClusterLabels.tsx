@@ -20,7 +20,7 @@ export default function ClusterLabels({ visible }: { visible: boolean }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4 }}
-          className="pointer-events-none absolute inset-0 z-20"
+          className="pointer-events-none fixed inset-0 z-20 h-screen w-screen"
         >
           <p className="absolute left-1/2 top-[16%] -translate-x-1/2 text-center text-xs font-semibold uppercase tracking-[0.35em] text-gold-light/80">
             Example

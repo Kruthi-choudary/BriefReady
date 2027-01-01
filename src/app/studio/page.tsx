@@ -27,7 +27,18 @@ export default function StudioPage() {
   const { goTo } = useGoldThreadNav();
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-[1440px] px-10 py-10">
+    <>
+      <div
+        className="fixed inset-0 -z-10"
+        style={{
+          backgroundColor: "#FBF8F0",
+          backgroundImage:
+            "radial-gradient(ellipse 70% 50% at 8% 0%, rgba(14,59,44,0.14), transparent 60%)," +
+            "radial-gradient(ellipse 60% 45% at 100% 15%, rgba(184,145,47,0.1), transparent 60%)," +
+            "radial-gradient(ellipse 65% 50% at 0% 100%, rgba(14,59,44,0.1), transparent 60%)",
+        }}
+      />
+      <main className="mx-auto min-h-screen w-full max-w-[1440px] px-10 py-10">
       <header className="mb-8 flex items-baseline justify-between">
         <div>
           <h1 className="font-display text-4xl text-emerald">BriefReady Studio</h1>
@@ -99,6 +110,7 @@ export default function StudioPage() {
           </div>
         </>
       )}
-    </main>
+      </main>
+    </>
   );
 }

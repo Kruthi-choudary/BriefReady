@@ -6,6 +6,7 @@ import { RoundedBox, MeshTransmissionMaterial, Environment, Lightformer, Contact
 import { EffectComposer, Bloom, Vignette, Noise } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { BLOCKS } from "./cubeLayout";
+import { cubeAtProgress } from "./cubeJourney";
 
 const EMERALD = "#0E3B2C";
 const GOLD = "#B8912F";
@@ -79,7 +80,14 @@ function Block({
   );
 }
 
-export default function CubeScene({ decoded }: { decoded: boolean }) {
+export default function CubeScene({
+  decoded,
+  progressRef,
+}: {
+  decoded: boolean;
+  progressRef: React.RefObject<number>;
+}) {
+  const travelRef = useRef<THREE.Group>(null);
   const groupRef = useRef<THREE.Group>(null);
   const mouse = useRef({ x: 0, y: 0 });
   const coreRef = useRef<THREE.Mesh>(null);
@@ -97,6 +105,16 @@ export default function CubeScene({ decoded }: { decoded: boolean }) {
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
+
+    if (travelRef.current) {
+      const target = cubeAtProgress(progressRef.current ?? 0);
+      travelRef.current.position.x = damp(travelRef.current.position.x, target.position[0], 5, dt);
+      travelRef.current.position.y = damp(travelRef.current.position.y, target.position[1], 5, dt);
+      travelRef.current.position.z = damp(travelRef.current.position.z, target.position[2], 5, dt);
+      const s = damp(travelRef.current.scale.x, target.scale, 5, dt);
+      travelRef.current.scale.setScalar(s);
+    }
+
     if (groupRef.current) {
       if (decoded) {
         // Freeze to a clean frontal angle so the clusters settle at fixed
@@ -117,8 +135,8 @@ export default function CubeScene({ decoded }: { decoded: boolean }) {
       }
     }
     if (coreRef.current) {
-      coreRef.current.rotation.y = t * 0.4;
-      coreRef.current.rotation.x = t * 0.25;
+      coreRef.current.rotation.y = t * 0.12;
+      coreRef.current.rotation.x = t * 0.08;
     }
   });
 
@@ -135,22 +153,24 @@ export default function CubeScene({ decoded }: { decoded: boolean }) {
         <Lightformer form="ring" intensity={6} color="#ffffff" scale={3} position={[0, 0, 5]} />
       </Environment>
 
-      <group ref={groupRef}>
-        <mesh ref={coreRef}>
-          <icosahedronGeometry args={[0.32, 1]} />
-          <meshStandardMaterial color={GOLD_LIGHT} emissive={GOLD} emissiveIntensity={0.9} metalness={0.6} roughness={0.25} />
-        </mesh>
-        <pointLight position={[0, 0, 0]} intensity={1.4} color={GOLD_LIGHT} distance={4} />
+      <group ref={travelRef}>
+        <group ref={groupRef}>
+          <mesh ref={coreRef}>
+            <icosahedronGeometry args={[0.32, 1]} />
+            <meshStandardMaterial color={GOLD_LIGHT} emissive={GOLD} emissiveIntensity={0.55} metalness={0.6} roughness={0.35} />
+          </mesh>
+          <pointLight position={[0, 0, 0]} intensity={0.7} color={GOLD_LIGHT} distance={4} decay={2} />
 
-        {BLOCKS.map((b) => (
-          <Block key={b.id} index={b.id} mouse={mouse} decoded={decoded} />
-        ))}
+          {BLOCKS.map((b) => (
+            <Block key={b.id} index={b.id} mouse={mouse} decoded={decoded} />
+          ))}
+        </group>
+
+        <ContactShadows position={[0, -1.6, 0]} opacity={0.5} scale={8} blur={2.4} far={3} color="#04140F" />
       </group>
 
-      <ContactShadows position={[0, -1.6, 0]} opacity={0.5} scale={8} blur={2.4} far={3} color="#04140F" />
-
       <EffectComposer multisampling={0}>
-        <Bloom intensity={0.45} luminanceThreshold={0.45} luminanceSmoothing={0.3} mipmapBlur />
+        <Bloom intensity={0.35} luminanceThreshold={0.4} luminanceSmoothing={0.35} mipmapBlur />
         <Vignette eskil={false} offset={0.2} darkness={0.7} />
         <Noise opacity={0.025} />
       </EffectComposer>

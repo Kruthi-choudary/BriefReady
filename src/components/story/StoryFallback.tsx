@@ -2,7 +2,9 @@
 
 import { motion } from "framer-motion";
 import { useGoldThreadNav } from "@/components/transition/TransitionProvider";
-import { CHAPTER_TITLES } from "./threadShapes";
+import { STORY_SECTIONS } from "./cube/cubeJourney";
+
+const CHAPTER_TITLES = STORY_SECTIONS.filter((s) => s.kind === "chapter").map((s) => s.title!);
 
 // Used when the browser has no WebGL, or prefers-reduced-motion is set.
 // No pinning, no 3D, no scroll-scrub — just the same narrative beats as
@@ -17,7 +19,7 @@ export default function StoryFallback() {
         onClick={() => goTo("/studio")}
         className="fixed right-8 top-8 z-50 rounded-full border border-gold-light bg-gold px-6 py-2.5 font-display text-sm font-semibold tracking-wide text-ivory shadow-lg cursor-pointer"
       >
-        Open the Studio
+        Check Your Brief
       </button>
 
       <section className="flex min-h-screen flex-col items-center justify-center px-10 text-center">
@@ -50,7 +52,7 @@ export default function StoryFallback() {
           onClick={() => goTo("/studio")}
           className="rounded-full border-2 border-gold-light bg-gold px-10 py-4 font-display text-lg font-semibold tracking-wide text-ivory shadow-lg cursor-pointer"
         >
-          Open the Studio
+          Check Your Brief
         </button>
       </section>
     </main>

@@ -1,86 +1,69 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useGoldThreadNav } from "@/components/transition/TransitionProvider";
 import { useStoryScroll } from "./useStoryScroll";
-import { getGsap, prefersReducedMotion } from "@/lib/motion/scroll";
-import MorphingThreadCanvas from "./MorphingThreadCanvas";
-import ChapterOverlay from "./ChapterOverlay";
-import StrandLabels from "./StrandLabels";
-import CubeHero from "./cube/CubeHero";
-
-const CHAPTER_SEGMENTS = 4;
-const VH_PER_SEGMENT = 160;
+import CubeCanvasLayer from "./cube/CubeCanvasLayer";
+import ClusterLabels from "./cube/ClusterLabels";
+import CubeHUD from "./cube/CubeHUD";
+import { CLUSTER_LABELS } from "./cube/cubeLayout";
+import { STORY_SECTIONS } from "./cube/cubeJourney";
+import HeroSection from "./HeroSection";
+import ChapterSection from "./ChapterSection";
+import CtaSection from "./CtaSection";
 
 export default function StoryExperience() {
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const { progressRef, progress } = useStoryScroll(wrapperRef);
+  const { progressRef } = useStoryScroll(wrapperRef);
   const { goTo } = useGoldThreadNav();
-  const [threadOpacity, setThreadOpacity] = useState(0);
+  const [decoded, setDecoded] = useState(false);
 
-  // The gold thread is a persistent fixed-position canvas — it must stay
-  // hidden while the cube hero is in view (otherwise its chapter-0 knot
-  // renders on top of the cube) and only fade in once the chapters wrapper
-  // actually scrolls into frame.
-  useEffect(() => {
-    // matchMedia isn't available during SSR, so this can't move to render.
-    if (prefersReducedMotion()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setThreadOpacity(1);
-      return;
-    }
-    const { gsap, ScrollTrigger } = getGsap();
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: wrapperRef.current,
-        start: "top bottom",
-        end: "top top",
-        scrub: 0.3,
-        onUpdate: (self) => setThreadOpacity(self.progress),
-      });
-    });
-    return () => ctx.revert();
-  }, []);
+  const counts = {
+    confirmed: CLUSTER_LABELS.confirmed.words.length,
+    unclear: CLUSTER_LABELS.unclear.words.length,
+    missing: CLUSTER_LABELS.missing.words.length,
+  };
+
+  const chapters = STORY_SECTIONS.filter((s) => s.kind === "chapter");
+  const cta = STORY_SECTIONS.find((s) => s.kind === "cta")!;
 
   return (
-    <main className="bg-emerald relative w-full text-ivory">
-      <CubeHero />
-
-      {/* Fully unmounted (not just hidden) until needed — two live r3f
-          render loops at once is expensive, and the cube hero is heavy
-          enough on its own. */}
-      {threadOpacity > 0.001 && (
-        <MorphingThreadCanvas progressRef={progressRef} opacity={threadOpacity} />
-      )}
+    <div
+      ref={wrapperRef}
+      className="relative w-full"
+      style={{
+        backgroundColor: "#04140F",
+        backgroundImage:
+          "radial-gradient(ellipse 60% 45% at 18% 20%, rgba(47,125,87,0.16), transparent 60%)," +
+          "radial-gradient(ellipse 55% 40% at 85% 30%, rgba(184,145,47,0.12), transparent 60%)," +
+          "radial-gradient(ellipse 60% 45% at 25% 75%, rgba(184,145,47,0.1), transparent 60%)," +
+          "radial-gradient(ellipse 55% 40% at 80% 85%, rgba(47,125,87,0.14), transparent 60%)",
+        backgroundAttachment: "fixed",
+      }}
+    >
+      <CubeCanvasLayer progressRef={progressRef} decoded={decoded} />
+      <ClusterLabels visible={decoded} />
+      <CubeHUD decoded={decoded} counts={counts} />
 
       <button
         type="button"
         onClick={() => goTo("/studio")}
         className="pointer-events-auto fixed right-8 top-8 z-50 rounded-full border border-gold-light bg-gold px-6 py-2.5 font-display text-sm font-semibold tracking-wide text-ivory shadow-lg transition-transform hover:-translate-y-0.5 cursor-pointer"
       >
-        Open the Studio
+        Check Your Brief
       </button>
 
-      <div
-        ref={wrapperRef}
-        className="relative"
-        style={{ height: `${CHAPTER_SEGMENTS * VH_PER_SEGMENT}vh` }}
-      >
-        <div className="sticky top-0 z-10 h-screen w-full overflow-hidden">
-          <ChapterOverlay progress={progress} color="#FBF8F0" />
-          <StrandLabels progress={progress} color="#FBF8F0" />
-        </div>
-      </div>
+      <HeroSection
+        decoded={decoded}
+        onToggleDecode={() => setDecoded((d) => !d)}
+        onOpenStudio={() => goTo("/studio")}
+      />
 
-      <section className="relative z-10 flex min-h-screen flex-col items-center justify-center px-10 text-center">
-        <button
-          type="button"
-          onClick={() => goTo("/studio")}
-          className="pointer-events-auto rounded-full border-2 border-gold-light bg-gold px-10 py-4 font-display text-lg font-semibold tracking-wide text-ivory shadow-lg cursor-pointer"
-        >
-          Open the Studio
-        </button>
-      </section>
-    </main>
+      {chapters.map((c) => (
+        <ChapterSection key={c.title} title={c.title!} />
+      ))}
+
+      <CtaSection title={cta.title!} onOpenStudio={() => goTo("/studio")} />
+    </div>
   );
 }

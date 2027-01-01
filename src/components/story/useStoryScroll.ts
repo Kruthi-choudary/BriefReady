@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { getGsap } from "@/lib/motion/scroll";
 
-// Single ScrollTrigger spanning the whole chapters wrapper. `progressRef` is
-// for the r3f scene (read every GPU frame via useFrame, no React re-render
-// cost); `progress` state is for the lightweight text overlays, which can
-// afford to re-render on scroll. Reduced-motion is handled by the caller
-// (StoryPage renders StoryFallback instead of ever mounting this).
+// Single ScrollTrigger spanning the whole page. Deliberately ref-only (no
+// React state) — the r3f scene reads progressRef every GPU frame via
+// useFrame, completely decoupled from React's render cycle. Setting state
+// here too would re-render the whole page on every scroll tick for no
+// reason, fighting the r3f frame loop for the main thread.
 export function useStoryScroll(triggerRef: React.RefObject<HTMLElement | null>) {
   const progressRef = useRef(0);
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const { gsap, ScrollTrigger } = getGsap();
@@ -19,15 +18,14 @@ export function useStoryScroll(triggerRef: React.RefObject<HTMLElement | null>) 
         trigger: triggerRef.current,
         start: "top top",
         end: "bottom bottom",
-        scrub: 0.4,
+        scrub: 0.15,
         onUpdate: (self) => {
           progressRef.current = self.progress;
-          setProgress(self.progress);
         },
       });
     });
     return () => ctx.revert();
   }, [triggerRef]);
 
-  return { progressRef, progress };
+  return { progressRef };
 }

@@ -13,13 +13,19 @@ function CornerMark({ corner }: { corner: "tl" | "tr" | "bl" | "br" }) {
   return <div className={`${base} ${styles[corner]}`} />;
 }
 
-const DUST = Array.from({ length: 16 }, (_, i) => ({
-  left: `${(i * 37) % 100}%`,
-  top: `${(i * 53 + 11) % 100}%`,
-  size: 2 + (i % 3),
-  duration: 14 + (i % 5) * 3,
-  delay: (i % 7) * 0.8,
+const DUST = Array.from({ length: 28 }, (_, i) => ({
+  left: `${(i * 29 + 7) % 100}%`,
+  top: `${(i * 47 + 13) % 100}%`,
+  size: 1.5 + (i % 4) * 1.1,
+  duration: 12 + (i % 6) * 3,
+  delay: (i % 9) * 0.6,
 }));
+
+const GLOW_ORBS = [
+  { left: "14%", top: "22%", size: 340, color: "rgba(47,125,87,0.22)", duration: 22 },
+  { left: "82%", top: "68%", size: 300, color: "rgba(184,145,47,0.18)", duration: 26 },
+  { left: "70%", top: "18%", size: 220, color: "rgba(228,205,133,0.12)", duration: 19 },
+];
 
 export default function CubeHUD({
   decoded,
@@ -29,7 +35,24 @@ export default function CubeHUD({
   counts: { confirmed: number; unclear: number; missing: number };
 }) {
   return (
-    <div className="pointer-events-none absolute inset-0 z-20">
+    <div className="pointer-events-none fixed inset-0 z-20 h-screen w-screen overflow-hidden">
+      {GLOW_ORBS.map((o, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full"
+          style={{
+            left: o.left,
+            top: o.top,
+            width: o.size,
+            height: o.size,
+            background: o.color,
+            filter: "blur(60px)",
+          }}
+          animate={{ x: [0, 20, 0], y: [0, -24, 0] }}
+          transition={{ repeat: Infinity, duration: o.duration, ease: "easeInOut" }}
+        />
+      ))}
+
       <CornerMark corner="tl" />
       <CornerMark corner="bl" />
       <CornerMark corner="br" />
@@ -45,7 +68,7 @@ export default function CubeHUD({
       ))}
 
       <p className="absolute bottom-7 left-7 font-mono text-[10px] uppercase tracking-[0.3em] text-ivory/40">
-        Scene 01 — The Message
+        BriefReady — The Glass Cube
       </p>
 
       <div className="absolute bottom-7 right-7 flex gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-ivory/50">
