@@ -42,7 +42,7 @@ export default function ReviewChecklist({
         if (catPoints.length === 0) return null;
         return (
           <div key={cat}>
-            <h3 className="mb-2 font-display text-xl text-emerald">
+            <h3 className="mb-2 font-display text-xl text-ivory">
               {CATEGORY_LABEL[cat]}
             </h3>
             <div className="space-y-3">
