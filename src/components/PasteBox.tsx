@@ -18,7 +18,7 @@ export default function PasteBox({
   return (
     <div className="rounded-2xl border border-gold/40 bg-ivory/70 p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-md">
       <div className="mb-3 flex items-center justify-between">
-        <p className="font-display text-sm uppercase tracking-[0.2em] text-gold">
+        <p className="font-display text-sm uppercase tracking-[0.2em] text-[#6B4E16]">
           Paste the client&apos;s message
         </p>
         <span className="text-xs text-emerald/50">
