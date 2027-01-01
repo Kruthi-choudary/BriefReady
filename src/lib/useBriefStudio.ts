@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { AnalyzeResult, VerifiedPoint } from "./schema";
+import { analyzeMessage } from "./api";
+
+const STORAGE_KEY = "briefready:studio-state";
+
+interface PersistedState {
+  message: string;
+  analyzedMessage: string;
+  result: AnalyzeResult | null;
+}
+
+function loadPersisted(): PersistedState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as PersistedState) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Backs the Studio page's state with sessionStorage so navigating to "/" and
+// back to "/studio" (two real routes, full unmount/remount) doesn't lose the
+// pasted message or the analysis.
+export function useBriefStudio() {
+  const [message, setMessage] = useState("");
+  const [analyzedMessage, setAnalyzedMessage] = useState("");
+  const [result, setResult] = useState<AnalyzeResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeHighlight, setActiveHighlight] = useState<{
+    start: number;
+    end: number;
+  } | null>(null);
+  const hydrated = useRef(false);
+
+  useEffect(() => {
+    // One-time hydration from sessionStorage after mount — sessionStorage
+    // isn't available during SSR, so this can't be computed during render
+    // without a hydration mismatch.
+    const persisted = loadPersisted();
+    if (persisted) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMessage(persisted.message);
+      setAnalyzedMessage(persisted.analyzedMessage);
+      setResult(persisted.result);
+    }
+    hydrated.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated.current) return;
+    if (typeof window === "undefined") return;
+    const data: PersistedState = { message, analyzedMessage, result };
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }, [message, analyzedMessage, result]);
+
+  async function handleAnalyze() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await analyzeMessage(message);
+      setResult(data);
+      setAnalyzedMessage(message);
+      setActiveId(null);
+      setActiveHighlight(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleActivate(id: string, range: { start: number; end: number } | null) {
+    const isSame = activeId === id;
+    setActiveId(isSame ? null : id);
+    setActiveHighlight(isSame ? null : range);
+  }
+
+  function handleEditPoint(id: VerifiedPoint["id"], updates: Partial<VerifiedPoint>) {
+    if (!result) return;
+    setResult({
+      ...result,
+      points: result.points.map((p) => (p.id === id ? { ...p, ...updates } : p)),
+    });
+  }
+
+  return {
+    message,
+    setMessage,
+    analyzedMessage,
+    result,
+    loading,
+    error,
+    activeId,
+    activeHighlight,
+    handleAnalyze,
+    handleActivate,
+    handleEditPoint,
+  };
+}

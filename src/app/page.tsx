@@ -1,5 +1,5 @@
-import BriefReadyApp from "@/components/BriefReadyApp";
+import StoryPage from "@/components/story/StoryPage";
 
 export default function Home() {
-  return <BriefReadyApp />;
+  return <StoryPage />;
 }
