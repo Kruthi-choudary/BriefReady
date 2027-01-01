@@ -45,6 +45,10 @@ export const VAGUE_PHRASES: string[] = [
   "to be decided",
   "something like",
   "along those lines",
+  "other details",
+  "and more",
+  "stuff",
+  "later",
 ];
 
 function escapeRegExp(s: string): string {

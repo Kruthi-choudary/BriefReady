@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AnalyzeResult, VerifiedPoint } from "./schema";
 import { analyzeMessage } from "./api";
+import { maskPII } from "./mask";
 
 const STORAGE_KEY = "briefready:studio-state";
 
@@ -10,6 +11,7 @@ interface PersistedState {
   message: string;
   analyzedMessage: string;
   result: AnalyzeResult | null;
+  maskedCount: number;
 }
 
 function loadPersisted(): PersistedState | null {
@@ -36,6 +38,7 @@ export function useBriefStudio() {
     start: number;
     end: number;
   } | null>(null);
+  const [maskedCount, setMaskedCount] = useState(0);
   const hydrated = useRef(false);
 
   useEffect(() => {
@@ -48,6 +51,7 @@ export function useBriefStudio() {
       setMessage(persisted.message);
       setAnalyzedMessage(persisted.analyzedMessage);
       setResult(persisted.result);
+      setMaskedCount(persisted.maskedCount ?? 0);
     }
     hydrated.current = true;
   }, []);
@@ -55,17 +59,21 @@ export function useBriefStudio() {
   useEffect(() => {
     if (!hydrated.current) return;
     if (typeof window === "undefined") return;
-    const data: PersistedState = { message, analyzedMessage, result };
+    const data: PersistedState = { message, analyzedMessage, result, maskedCount };
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [message, analyzedMessage, result]);
+  }, [message, analyzedMessage, result, maskedCount]);
 
   async function handleAnalyze() {
     setLoading(true);
     setError(null);
     try {
-      const data = await analyzeMessage(message);
+      // Mask contact PII in the browser, before anything leaves the
+      // client — the server and the AI only ever see the masked text.
+      const { maskedText, maskedCount: counts } = maskPII(message);
+      const data = await analyzeMessage(maskedText);
       setResult(data);
-      setAnalyzedMessage(message);
+      setAnalyzedMessage(maskedText);
+      setMaskedCount(counts.emails + counts.phones);
       setActiveId(null);
       setActiveHighlight(null);
     } catch (e) {
@@ -98,6 +106,7 @@ export function useBriefStudio() {
     error,
     activeId,
     activeHighlight,
+    maskedCount,
     handleAnalyze,
     handleActivate,
     handleEditPoint,

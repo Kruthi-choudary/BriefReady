@@ -1,29 +1,38 @@
 import type { AiQuestion, AnalyzeResult, VerifiedPoint } from "./schema";
 import { findVaguePhrases } from "./vague-words";
 import { locateQuote } from "./quotes";
+import { splitSentences } from "./sentences";
 import { TEMPLATE_POINTS, TemplatePointId, templatePoint } from "./template";
+import { buildCoverageNotes } from "./coverage";
 
 // Used only when the AI call fails. Deliberately conservative: a keyword hit
 // is never enough to call something "Confirmed" — at best it becomes
 // "Unclear" so the freelancer knows to check it, never a presented fact.
 const KEYWORDS: Record<TemplatePointId, string[]> = {
-  deliverable_type: ["website", "site", "app", "store", "page", "portal", "platform"],
-  deliverable_scope: ["pages", "sections", "screens", "page"],
-  feature_list: ["feature", "form", "payment", "pay", "gallery", "booking", "login", "search", "chat", "cart"],
-  feature_content_mgmt: ["update", "edit myself", "cms", "manage content", "change later"],
-  constraint_budget: ["budget", "price", "cost", "rs.", "rs ", "₹", "$", "rupees", "afford"],
-  constraint_style: ["style", "look", "design", "brand", "colour", "color", "theme", "attractive", "simple"],
-  date_launch: ["before", "deadline", "by ", "launch", "open", "start date", "admission"],
-  date_feedback: ["revision", "feedback", "review round", "change request"],
-  resp_content: ["photo", "photos", "image", "images", "text", "content", "logo"],
-  resp_hosting: ["hosting", "domain", "host", "maintenance", "server"],
+  pages: ["pages", "sections", "screens", "page"],
+  features: ["feature", "form", "payment", "pay", "gallery", "booking", "login", "search", "chat", "cart"],
+  written_content: ["write", "copy", "text", "content"],
+  visual_style: ["style", "look", "design", "brand", "colour", "color", "theme", "attractive", "simple"],
+  deadline: ["before", "deadline", "by ", "launch", "open", "start date", "admission"],
+  budget: ["budget", "price", "cost", "rs.", "rs ", "₹", "$", "rupees", "afford"],
+  review_rounds: ["revision", "feedback", "review round", "change request"],
+  hosting_domain: ["hosting", "domain", "host", "maintenance", "server"],
+  definition_of_done: ["done", "finished", "complete", "delivered", "final"],
+  approver: ["approve", "approval", "sign off", "sign-off", "accept"],
 };
 
-function splitSentences(text: string): string[] {
-  return text
-    .split(/(?<=[.!?\n])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+// Generic negation cues — not tied to any specific example wording.
+const NEGATION_PATTERNS: RegExp[] = [
+  /\bno\b/i,
+  /\bdon'?t\b/i,
+  /\bwithout\b/i,
+  /\bnever\b/i,
+  /\bavoid\b/i,
+  /\bnot\s+\w+(\s+\w+){0,2}\s+(want|need|include|required|necessary|interested)\b/i,
+];
+
+function findNegativeStatements(sentences: string[]) {
+  return sentences.filter((s) => NEGATION_PATTERNS.some((re) => re.test(s)));
 }
 
 export function runFallback(originalText: string): AnalyzeResult {
@@ -80,6 +89,16 @@ export function runFallback(originalText: string): AnalyzeResult {
       highlightEnd: m.index + m.length,
     }));
 
+  const negativeStatements = findNegativeStatements(sentences).map((s) => {
+    const loc = locateQuote(originalText, s);
+    return {
+      quote: s,
+      note: "Detected a negation in fallback mode — confirm this is really excluded.",
+      highlightStart: loc?.start ?? null,
+      highlightEnd: loc?.end ?? null,
+    };
+  });
+
   const questions: AiQuestion[] = points
     .filter((p) => p.status !== "confirmed")
     .map((p, i) => {
@@ -92,8 +111,16 @@ export function runFallback(originalText: string): AnalyzeResult {
         optionA: null,
         optionB: null,
         optionC: null,
-      };
-    });
+      } as AiQuestion;
+    })
+    .sort(priorityOrder);
+
+  const otherNotes = buildCoverageNotes(originalText, {
+    points,
+    vagueWords,
+    negativeStatements,
+    contradictions: [],
+  });
 
   return {
     points,
@@ -101,7 +128,15 @@ export function runFallback(originalText: string): AnalyzeResult {
     questions,
     expectations: [],
     contradictions: [],
+    negativeStatements,
+    featureItems: [],
+    otherNotes,
     usedFallback: true,
     fallbackReason: null,
   };
+}
+
+const PRIORITY_RANK: Record<AiQuestion["priority"], number> = { high: 0, medium: 1, low: 2 };
+function priorityOrder(a: AiQuestion, b: AiQuestion): number {
+  return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
 }

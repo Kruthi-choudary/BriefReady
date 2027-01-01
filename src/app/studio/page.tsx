@@ -7,6 +7,11 @@ import PasteBox from "@/components/PasteBox";
 import OriginalMessagePanel from "@/components/OriginalMessagePanel";
 import ReviewChecklist from "@/components/ReviewChecklist";
 import QuestionsPanel from "@/components/QuestionsPanel";
+import NotIncludedPanel from "@/components/NotIncludedPanel";
+import OtherNotesPanel from "@/components/OtherNotesPanel";
+import ContradictionsPanel from "@/components/ContradictionsPanel";
+import DetailScorePanel from "@/components/DetailScorePanel";
+import PriceGuidePanel from "@/components/PriceGuidePanel";
 import CopyButton from "@/components/CopyButton";
 import GoldThreadConnector from "@/components/studio/GoldThreadConnector";
 
@@ -20,6 +25,7 @@ export default function StudioPage() {
     error,
     activeId,
     activeHighlight,
+    maskedCount,
     handleAnalyze,
     handleActivate,
     handleEditPoint,
@@ -67,6 +73,11 @@ export default function StudioPage() {
         {error && (
           <p className="mt-3 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>
         )}
+        {maskedCount > 0 && (
+          <p className="mt-3 rounded-lg border border-gold/40 bg-ivory/70 px-4 py-2 text-sm text-emerald/70 backdrop-blur-md">
+            {maskedCount} private detail{maskedCount === 1 ? "" : "s"} hidden before sending.
+          </p>
+        )}
         {result?.usedFallback && (
           <p className="mt-3 rounded-lg border border-gold bg-gold-light/40 px-4 py-2 text-sm text-emerald">
             The AI model was unavailable, so this brief was built with a simpler
@@ -81,13 +92,19 @@ export default function StudioPage() {
         <>
           <GoldThreadConnector activeKey={activeId} />
           <div className="grid grid-cols-2 items-start gap-8">
-            <OriginalMessagePanel
-              text={analyzedMessage}
-              vagueWords={result.vagueWords}
-              activeHighlight={activeHighlight}
-            />
+            <div className="space-y-8">
+              <OriginalMessagePanel
+                text={analyzedMessage}
+                vagueWords={result.vagueWords}
+                negativeStatements={result.negativeStatements}
+                activeHighlight={activeHighlight}
+              />
+              <DetailScorePanel points={result.points} />
+              <PriceGuidePanel />
+            </div>
             <ReviewChecklist
               points={result.points}
+              featureItems={result.featureItems}
               activeId={activeId}
               onActivate={handleActivate}
               onEditPoint={handleEditPoint}
@@ -101,14 +118,30 @@ export default function StudioPage() {
                 <p className="font-display text-sm uppercase tracking-[0.2em] text-[#6B4E16]">
                   Draft brief
                 </p>
-                <CopyButton text={buildBriefText(result.points)} label="Copy brief" />
+                <CopyButton
+                  text={buildBriefText(result.points, result.featureItems, result.negativeStatements)}
+                  label="Copy brief"
+                />
               </div>
               <p className="mt-3 text-sm text-emerald/60">
                 Copies the checklist above as plain text, ready to paste into an
-                email or proposal.
+                email or proposal. Never includes the private price guide.
               </p>
             </div>
           </div>
+
+          {result.contradictions.length > 0 && (
+            <div className="mt-8">
+              <ContradictionsPanel contradictions={result.contradictions} />
+            </div>
+          )}
+
+          {(result.negativeStatements.length > 0 || result.otherNotes.length > 0) && (
+            <div className="mt-8 grid grid-cols-2 gap-8">
+              <NotIncludedPanel items={result.negativeStatements} />
+              <OtherNotesPanel notes={result.otherNotes} />
+            </div>
+          )}
         </>
       )}
       </main>

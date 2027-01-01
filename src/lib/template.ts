@@ -3,23 +3,23 @@
 // bounded to a known, explainable checklist instead of an open-ended list
 // the model could pad or drift.
 export type TemplatePointId =
-  | "deliverable_type"
-  | "deliverable_scope"
-  | "feature_list"
-  | "feature_content_mgmt"
-  | "constraint_budget"
-  | "constraint_style"
-  | "date_launch"
-  | "date_feedback"
-  | "resp_content"
-  | "resp_hosting";
+  | "pages"
+  | "features"
+  | "written_content"
+  | "visual_style"
+  | "deadline"
+  | "budget"
+  | "review_rounds"
+  | "hosting_domain"
+  | "definition_of_done"
+  | "approver";
 
 export type TemplateCategory =
-  | "deliverables"
-  | "features"
+  | "scope"
+  | "content"
   | "constraints"
-  | "dates"
-  | "responsibilities";
+  | "timeline"
+  | "process";
 
 export interface TemplatePoint {
   id: TemplatePointId;
@@ -30,70 +30,79 @@ export interface TemplatePoint {
 
 export const TEMPLATE_POINTS: TemplatePoint[] = [
   {
-    id: "deliverable_type",
-    category: "deliverables",
-    label: "What is being built",
-    hint: "The kind of site or product requested (e.g. a website, a booking page, an online store).",
-  },
-  {
-    id: "deliverable_scope",
-    category: "deliverables",
+    id: "pages",
+    category: "scope",
     label: "Pages or sections",
     hint: "How many pages, sections, or distinct screens are expected.",
   },
   {
-    id: "feature_list",
-    category: "features",
+    id: "features",
+    category: "scope",
     label: "Core features requested",
-    hint: "Specific functionality asked for, such as forms, payments, galleries, or search.",
+    hint: "Specific functionality asked for, such as forms, payments, galleries, or search. Each distinct feature is tracked as its own item below.",
   },
   {
-    id: "feature_content_mgmt",
-    category: "features",
-    label: "Content updates after launch",
-    hint: "Whether the client needs to edit the site themselves after it ships.",
+    id: "written_content",
+    category: "content",
+    label: "Who writes the content",
+    hint: "Who provides the actual text/copy for the site.",
   },
   {
-    id: "constraint_budget",
+    id: "visual_style",
+    category: "content",
+    label: "Visual style preference",
+    hint: "Visual direction, tone, or brand references the client gave.",
+  },
+  {
+    id: "deadline",
+    category: "timeline",
+    label: "Launch or deadline date",
+    hint: "A specific date or concrete event the site must be ready for.",
+  },
+  {
+    id: "budget",
     category: "constraints",
     label: "Budget or price expectation",
     hint: "Any number, range, or price sensitivity the client mentioned.",
   },
   {
-    id: "constraint_style",
-    category: "constraints",
-    label: "Style or brand preference",
-    hint: "Visual direction, tone, or brand references the client gave.",
+    id: "review_rounds",
+    category: "timeline",
+    label: "Review and feedback rounds",
+    hint: "How many rounds of feedback, and the turnaround for each.",
   },
   {
-    id: "date_launch",
-    category: "dates",
-    label: "Launch or deadline date",
-    hint: "A specific date or concrete event the site must be ready for.",
-  },
-  {
-    id: "date_feedback",
-    category: "dates",
-    label: "Revision and feedback turnaround",
-    hint: "How review rounds or feedback timing will work.",
-  },
-  {
-    id: "resp_content",
-    category: "responsibilities",
-    label: "Who supplies content",
-    hint: "Who provides text, photos, logos, or other raw material.",
-  },
-  {
-    id: "resp_hosting",
-    category: "responsibilities",
-    label: "Hosting, domain and maintenance",
+    id: "hosting_domain",
+    category: "process",
+    label: "Hosting and domain ownership",
     hint: "Who owns the domain, hosting account, and upkeep after launch.",
+  },
+  {
+    id: "definition_of_done",
+    category: "process",
+    label: "Definition of done",
+    hint: "What specifically counts as the project being finished.",
+  },
+  {
+    id: "approver",
+    category: "process",
+    label: "Who gives final approval",
+    hint: "Who signs off that the delivered work is accepted.",
   },
 ];
 
 export const TEMPLATE_POINT_IDS = TEMPLATE_POINTS.map((p) => p.id) as [
   TemplatePointId,
   ...TemplatePointId[],
+];
+
+// The four points that must be Confirmed before quoting — the rest are
+// good to have but don't block a quote.
+export const READY_TO_QUOTE_GATING_IDS: TemplatePointId[] = [
+  "pages",
+  "features",
+  "deadline",
+  "definition_of_done",
 ];
 
 export function templatePoint(id: TemplatePointId): TemplatePoint {

@@ -1,4 +1,4 @@
-import type { AiQuestion, VerifiedPoint } from "./schema";
+import type { AiQuestion, VerifiedFeatureItem, VerifiedNegativeStatement, VerifiedPoint } from "./schema";
 import { templatePoint } from "./template";
 
 const STATUS_LABEL: Record<VerifiedPoint["status"], string> = {
@@ -7,16 +7,39 @@ const STATUS_LABEL: Record<VerifiedPoint["status"], string> = {
   missing: "To be confirmed",
 };
 
-export function buildBriefText(points: VerifiedPoint[]): string {
+// Deliberately never takes the price guide — that stays private to the
+// freelancer and must never end up in anything copied to the client.
+export function buildBriefText(
+  points: VerifiedPoint[],
+  featureItems: VerifiedFeatureItem[] = [],
+  negativeStatements: VerifiedNegativeStatement[] = [],
+): string {
   const lines = ["BRIEFREADY — DRAFT BRIEF", ""];
   for (const p of points) {
     const tp = templatePoint(p.id);
     lines.push(`${tp.label} — ${STATUS_LABEL[p.status]}`);
-    if (p.quote) lines.push(`  "${p.quote}"`);
+    if (p.id === "features" && featureItems.length > 0) {
+      for (const f of featureItems) {
+        lines.push(`  - [${f.status === "confirmed" ? "Confirmed" : "Unclear"}] ${f.note}`);
+        lines.push(`    "${f.quote}"`);
+      }
+    } else {
+      if (p.quote) lines.push(`  "${p.quote}"`);
+    }
     if (p.source === "user") lines.push(`  (Added by you)`);
     if (p.note) lines.push(`  Note: ${p.note}`);
     lines.push("");
   }
+
+  if (negativeStatements.length > 0) {
+    lines.push("NOT INCLUDED", "");
+    for (const n of negativeStatements) {
+      lines.push(`  "${n.quote}"`);
+      lines.push(`  ${n.note}`);
+      lines.push("");
+    }
+  }
+
   return lines.join("\n").trim();
 }
 

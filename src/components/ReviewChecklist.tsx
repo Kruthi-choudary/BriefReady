@@ -1,32 +1,35 @@
 "use client";
 
-import type { VerifiedPoint } from "@/lib/schema";
+import type { VerifiedFeatureItem, VerifiedPoint } from "@/lib/schema";
 import { TEMPLATE_POINTS, TemplateCategory } from "@/lib/template";
 import PointCard from "./PointCard";
+import FeatureChecklistCard from "./FeatureChecklistCard";
 
 const CATEGORY_ORDER: TemplateCategory[] = [
-  "deliverables",
-  "features",
+  "scope",
+  "content",
   "constraints",
-  "dates",
-  "responsibilities",
+  "timeline",
+  "process",
 ];
 
 const CATEGORY_LABEL: Record<TemplateCategory, string> = {
-  deliverables: "Deliverables",
-  features: "Features",
+  scope: "Scope",
+  content: "Content",
   constraints: "Constraints",
-  dates: "Dates",
-  responsibilities: "Responsibilities",
+  timeline: "Timeline",
+  process: "Process",
 };
 
 export default function ReviewChecklist({
   points,
+  featureItems,
   activeId,
   onActivate,
   onEditPoint,
 }: {
   points: VerifiedPoint[];
+  featureItems: VerifiedFeatureItem[];
   activeId: string | null;
   onActivate: (id: string, range: { start: number; end: number } | null) => void;
   onEditPoint: (id: VerifiedPoint["id"], updates: Partial<VerifiedPoint>) => void;
@@ -46,22 +49,26 @@ export default function ReviewChecklist({
               {CATEGORY_LABEL[cat]}
             </h3>
             <div className="space-y-3">
-              {catPoints.map((point) => (
-                <PointCard
-                  key={point.id}
-                  point={point}
-                  isActive={activeId === point.id}
-                  onActivate={() =>
-                    onActivate(
-                      point.id,
-                      point.highlightStart != null && point.highlightEnd != null
-                        ? { start: point.highlightStart, end: point.highlightEnd }
-                        : null,
-                    )
-                  }
-                  onEdit={(updates) => onEditPoint(point.id, updates)}
-                />
-              ))}
+              {catPoints.map((point) =>
+                point.id === "features" ? (
+                  <FeatureChecklistCard key={point.id} items={featureItems} />
+                ) : (
+                  <PointCard
+                    key={point.id}
+                    point={point}
+                    isActive={activeId === point.id}
+                    onActivate={() =>
+                      onActivate(
+                        point.id,
+                        point.highlightStart != null && point.highlightEnd != null
+                          ? { start: point.highlightStart, end: point.highlightEnd }
+                          : null,
+                      )
+                    }
+                    onEdit={(updates) => onEditPoint(point.id, updates)}
+                  />
+                ),
+              )}
             </div>
           </div>
         );

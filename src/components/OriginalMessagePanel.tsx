@@ -1,18 +1,19 @@
 "use client";
 
 import { useMemo } from "react";
-import type { VerifiedVagueWord } from "@/lib/schema";
+import type { VerifiedNegativeStatement, VerifiedVagueWord } from "@/lib/schema";
 
 interface Range {
   start: number;
   end: number;
 }
 
-type Kind = "none" | "vague" | "active";
+type Kind = "none" | "vague" | "excluded" | "active";
 
 function buildSegments(
   text: string,
   vagueWords: VerifiedVagueWord[],
+  negativeStatements: VerifiedNegativeStatement[],
   active: Range | null,
 ) {
   const kinds: Kind[] = new Array(text.length).fill("none");
@@ -20,6 +21,10 @@ function buildSegments(
   for (const v of vagueWords) {
     if (v.highlightStart == null || v.highlightEnd == null) continue;
     for (let i = v.highlightStart; i < v.highlightEnd; i++) kinds[i] = "vague";
+  }
+  for (const n of negativeStatements) {
+    if (n.highlightStart == null || n.highlightEnd == null) continue;
+    for (let i = n.highlightStart; i < n.highlightEnd; i++) kinds[i] = "excluded";
   }
   if (active) {
     for (let i = active.start; i < active.end; i++) kinds[i] = "active";
@@ -39,15 +44,17 @@ function buildSegments(
 export default function OriginalMessagePanel({
   text,
   vagueWords,
+  negativeStatements,
   activeHighlight,
 }: {
   text: string;
   vagueWords: VerifiedVagueWord[];
+  negativeStatements: VerifiedNegativeStatement[];
   activeHighlight: Range | null;
 }) {
   const segments = useMemo(
-    () => buildSegments(text, vagueWords, activeHighlight),
-    [text, vagueWords, activeHighlight],
+    () => buildSegments(text, vagueWords, negativeStatements, activeHighlight),
+    [text, vagueWords, negativeStatements, activeHighlight],
   );
 
   return (
@@ -73,6 +80,16 @@ export default function OriginalMessagePanel({
               <mark
                 key={i}
                 className="rounded-sm bg-gold-light/70 px-0.5 text-emerald underline decoration-gold decoration-dotted decoration-2 underline-offset-4"
+              >
+                {seg.text}
+              </mark>
+            );
+          }
+          if (seg.kind === "excluded") {
+            return (
+              <mark
+                key={i}
+                className="rounded-sm bg-transparent px-0.5 text-emerald/60 line-through decoration-emerald/50 decoration-2"
               >
                 {seg.text}
               </mark>

@@ -53,8 +53,32 @@ export const AiContradictionSchema = z.object({
   quoteA: z.string(),
   quoteB: z.string(),
   explanation: z.string(),
+  // Set when the clash means a template point can't be trusted as
+  // confirmed — e.g. "no contact form" vs "visitors should be able to
+  // email us" both touch feature_list. Null for contradictions that don't
+  // map to one of the 10 fixed points.
+  relatedPointId: z.enum(TEMPLATE_POINT_IDS).nullable(),
 });
 export type AiContradiction = z.infer<typeof AiContradictionSchema>;
+
+// Explicit exclusions the client stated ("no X", "don't want Y"). These are
+// never silently dropped — every one becomes a "Not included" item.
+export const AiNegativeStatementSchema = z.object({
+  quote: z.string(),
+  note: z.string(),
+});
+export type AiNegativeStatement = z.infer<typeof AiNegativeStatementSchema>;
+
+// Every distinct feature the client mentioned gets its own item — a single
+// "features" checklist point can't represent "payments: confirmed, gallery:
+// unclear" as one status. The checklist point's status is derived from these
+// (see lib/verify.ts), not trusted directly from the model.
+export const AiFeatureItemSchema = z.object({
+  quote: z.string(),
+  status: z.enum(["confirmed", "unclear"]),
+  note: z.string(),
+});
+export type AiFeatureItem = z.infer<typeof AiFeatureItemSchema>;
 
 export const AiAnalysisSchema = z.object({
   points: z.array(AiPointSchema).length(10),
@@ -62,6 +86,8 @@ export const AiAnalysisSchema = z.object({
   questions: z.array(AiQuestionSchema),
   expectations: z.array(AiExpectationSchema),
   contradictions: z.array(AiContradictionSchema),
+  negativeStatements: z.array(AiNegativeStatementSchema),
+  featureItems: z.array(AiFeatureItemSchema),
 });
 export type AiAnalysis = z.infer<typeof AiAnalysisSchema>;
 
@@ -86,12 +112,32 @@ export interface VerifiedVagueWord {
   highlightEnd: number | null;
 }
 
+export interface VerifiedNegativeStatement {
+  quote: string;
+  note: string;
+  highlightStart: number | null;
+  highlightEnd: number | null;
+}
+
+export interface VerifiedFeatureItem {
+  quote: string;
+  status: "confirmed" | "unclear";
+  note: string;
+  highlightStart: number | null;
+  highlightEnd: number | null;
+}
+
 export interface AnalyzeResult {
   points: VerifiedPoint[];
   vagueWords: VerifiedVagueWord[];
   questions: AiQuestion[];
   expectations: AiExpectation[];
   contradictions: AiContradiction[];
+  negativeStatements: VerifiedNegativeStatement[];
+  featureItems: VerifiedFeatureItem[];
+  // Sentences from the original message that no quote above covers — so
+  // nothing is silently lost even if it didn't fit a category.
+  otherNotes: string[];
   usedFallback: boolean;
   fallbackReason: string | null;
 }

@@ -20,4 +20,11 @@ describe("findVaguePhrases", () => {
     const matches = findVaguePhrases("Her goodness and awesome attitude helped.");
     expect(matches.length).toBe(0);
   });
+
+  it("flags 'other details', 'and more', 'stuff', and 'later' as vague", () => {
+    expect(containsVaguePhrase("Parents should see batch timings and other details.")).toBe(true);
+    expect(containsVaguePhrase("We want payments, galleries, and more.")).toBe(true);
+    expect(containsVaguePhrase("Just the usual stuff.")).toBe(true);
+    expect(containsVaguePhrase("We can add reviews later.")).toBe(true);
+  });
 });

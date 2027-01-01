@@ -11,7 +11,15 @@ function baseAnalysis(overrides: Partial<AiAnalysis["points"][number]>[] = []): 
     note: "not mentioned",
   }));
   overrides.forEach((o, i) => Object.assign(points[i], o));
-  return { points, vagueWords: [], questions: [], expectations: [], contradictions: [] };
+  return {
+    points,
+    vagueWords: [],
+    questions: [],
+    expectations: [],
+    contradictions: [],
+    negativeStatements: [],
+    featureItems: [],
+  };
 }
 
 describe("verifyAnalysis", () => {
@@ -70,5 +78,177 @@ describe("verifyAnalysis", () => {
     expect(result.points[0].quoteVerified).toBe(true);
     // Not findable in the original (it was masked out), so no highlight offset.
     expect(result.points[0].highlightStart).toBeNull();
+  });
+
+  // --- Negative statements ("never drop negative statements") ---
+
+  it("keeps a negative statement whose quote is real, as a Not included item", () => {
+    const text = `We want a booking system. We don't want a blog on the site.`;
+    const analysis = baseAnalysis();
+    analysis.negativeStatements.push({
+      quote: "We don't want a blog on the site.",
+      note: "Blog is explicitly excluded.",
+    });
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.negativeStatements).toHaveLength(1);
+    expect(result.negativeStatements[0].quote).toBe("We don't want a blog on the site.");
+    expect(result.negativeStatements[0].highlightStart).not.toBeNull();
+  });
+
+  it("discards a negative statement whose quote is invented", () => {
+    const text = `We want a booking system.`;
+    const analysis = baseAnalysis();
+    analysis.negativeStatements.push({
+      quote: "We don't want a mobile app.",
+      note: "invented",
+    });
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.negativeStatements).toHaveLength(0);
+  });
+
+  // --- Contradiction vs. a requested feature demotes that point ---
+
+  it("demotes a confirmed point to unclear when it contradicts a negative statement", () => {
+    const text = `We don't want a contact form. Visitors should be able to email us directly from the site.`;
+    const analysis = baseAnalysis([
+      {},
+      {
+        status: "confirmed",
+        quote: "Visitors should be able to email us directly from the site.",
+        note: "Contact method requested.",
+      },
+    ]);
+    analysis.negativeStatements.push({
+      quote: "We don't want a contact form.",
+      note: "No contact form wanted.",
+    });
+    analysis.contradictions.push({
+      quoteA: "We don't want a contact form.",
+      quoteB: "Visitors should be able to email us directly from the site.",
+      explanation: "A contact method is requested right after ruling one out.",
+      relatedPointId: "features",
+    });
+    const result = verifyAnalysis(analysis, text, text);
+    const featurePoint = result.points.find((p) => p.id === "features")!;
+    expect(featurePoint.status).toBe("unclear");
+    expect(featurePoint.demotedFromConfirmed).toBe(true);
+    expect(result.contradictions).toHaveLength(1);
+  });
+
+  it("drops a contradiction whose quotes aren't both verifiable", () => {
+    const text = `We want a booking system.`;
+    const analysis = baseAnalysis();
+    analysis.contradictions.push({
+      quoteA: "invented quote one",
+      quoteB: "invented quote two",
+      explanation: "made up",
+      relatedPointId: null,
+    });
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.contradictions).toHaveLength(0);
+  });
+
+  // --- Questions sorted high -> medium -> low ---
+
+  it("sorts questions by priority regardless of input order", () => {
+    const text = `We want a website.`;
+    const analysis = baseAnalysis();
+    analysis.questions.push(
+      { id: "1", relatedPointId: null, text: "low one", priority: "low", optionA: null, optionB: null, optionC: null },
+      { id: "2", relatedPointId: null, text: "high one", priority: "high", optionA: null, optionB: null, optionC: null },
+      { id: "3", relatedPointId: null, text: "medium one", priority: "medium", optionA: null, optionB: null, optionC: null },
+    );
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.questions.map((q) => q.priority)).toEqual(["high", "medium", "low"]);
+  });
+
+  // --- Coverage: every sentence is quoted somewhere, or surfaced as a note ---
+
+  it("surfaces a sentence under otherNotes when nothing quotes it", () => {
+    const text = `We want a website. My cousin built our last one and it broke constantly.`;
+    const analysis = baseAnalysis([
+      { status: "confirmed", quote: "We want a website.", note: "stated" },
+    ]);
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.otherNotes).toContain(
+      "My cousin built our last one and it broke constantly.",
+    );
+  });
+
+  it("does not surface a sentence under otherNotes once something quotes it", () => {
+    const text = `We want a website. Parents should see batch timings.`;
+    const analysis = baseAnalysis([
+      { status: "confirmed", quote: "We want a website.", note: "stated" },
+      { status: "confirmed", quote: "Parents should see batch timings.", note: "stated" },
+    ]);
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.otherNotes).toHaveLength(0);
+  });
+
+  it("covers a sentence via a negative statement or contradiction quote too", () => {
+    const text = `We want a booking system. We don't want a blog on the site.`;
+    const analysis = baseAnalysis([
+      { status: "confirmed", quote: "We want a booking system.", note: "stated" },
+    ]);
+    analysis.negativeStatements.push({
+      quote: "We don't want a blog on the site.",
+      note: "Blog excluded.",
+    });
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.otherNotes).toHaveLength(0);
+  });
+
+  // --- Feature items: every feature gets its own item, point status derived ---
+
+  it("splits a mixed statement: the clear part confirmed, the vague part its own unclear feature", () => {
+    const text = `Parents should see batch timings and other details.`;
+    const analysis = baseAnalysis();
+    analysis.featureItems.push(
+      { quote: "batch timings", status: "confirmed", note: "Show batch timings" },
+      { quote: "other details", status: "unclear", note: "Unspecified additional details" },
+    );
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.featureItems).toHaveLength(2);
+    expect(result.featureItems[0].status).toBe("confirmed");
+    expect(result.featureItems[1].status).toBe("unclear");
+    // Aggregate checklist point reflects the mix: not all confirmed -> unclear.
+    const featuresPoint = result.points.find((p) => p.id === "features")!;
+    expect(featuresPoint.status).toBe("unclear");
+  });
+
+  it("marks the features point confirmed only when every feature item is confirmed", () => {
+    const text = `We need online payments and a photo gallery.`;
+    const analysis = baseAnalysis();
+    analysis.featureItems.push(
+      { quote: "online payments", status: "confirmed", note: "Online payments" },
+      { quote: "photo gallery", status: "confirmed", note: "Photo gallery" },
+    );
+    const result = verifyAnalysis(analysis, text, text);
+    const featuresPoint = result.points.find((p) => p.id === "features")!;
+    expect(featuresPoint.status).toBe("confirmed");
+  });
+
+  it("demotes a confirmed feature item that contains vague wording", () => {
+    const text = `We want a booking form, maybe also a chat widget.`;
+    const analysis = baseAnalysis();
+    analysis.featureItems.push({
+      quote: "maybe also a chat widget",
+      status: "confirmed",
+      note: "Chat widget",
+    });
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.featureItems[0].status).toBe("unclear");
+  });
+
+  it("discards a feature item whose quote is invented", () => {
+    const text = `We need a booking form.`;
+    const analysis = baseAnalysis();
+    analysis.featureItems.push({
+      quote: "a members-only area",
+      status: "confirmed",
+      note: "invented",
+    });
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.featureItems).toHaveLength(0);
   });
 });
