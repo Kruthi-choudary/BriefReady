@@ -1,33 +1,57 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGoldThreadNav } from "@/components/transition/TransitionProvider";
 import { useStoryScroll } from "./useStoryScroll";
-import { smoothstep, lerpColor } from "./colorUtils";
+import { getGsap, prefersReducedMotion } from "@/lib/motion/scroll";
 import MorphingThreadCanvas from "./MorphingThreadCanvas";
 import ChapterOverlay from "./ChapterOverlay";
 import StrandLabels from "./StrandLabels";
+import CubeHero from "./cube/CubeHero";
 
-const SEGMENTS = 5;
+const CHAPTER_SEGMENTS = 4;
 const VH_PER_SEGMENT = 160;
-
-const IVORY = "#FBF8F0";
-const EMERALD = "#0E3B2C";
 
 export default function StoryExperience() {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { progressRef, progress } = useStoryScroll(wrapperRef);
   const { goTo } = useGoldThreadNav();
+  const [threadOpacity, setThreadOpacity] = useState(0);
 
-  // Chapters 0-1 read on ivory (gallery-quiet); the story "turns deep
-  // emerald" right as chapter 2 begins, per the brief.
-  const toEmerald = smoothstep(0.17, 0.37, progress);
-  const bgColor = lerpColor(IVORY, EMERALD, toEmerald);
-  const textColor = lerpColor(EMERALD, IVORY, toEmerald);
+  // The gold thread is a persistent fixed-position canvas — it must stay
+  // hidden while the cube hero is in view (otherwise its chapter-0 knot
+  // renders on top of the cube) and only fade in once the chapters wrapper
+  // actually scrolls into frame.
+  useEffect(() => {
+    // matchMedia isn't available during SSR, so this can't move to render.
+    if (prefersReducedMotion()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setThreadOpacity(1);
+      return;
+    }
+    const { gsap, ScrollTrigger } = getGsap();
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: wrapperRef.current,
+        start: "top bottom",
+        end: "top top",
+        scrub: 0.3,
+        onUpdate: (self) => setThreadOpacity(self.progress),
+      });
+    });
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <main className="relative w-full" style={{ backgroundColor: bgColor, color: textColor }}>
-      <MorphingThreadCanvas progressRef={progressRef} />
+    <main className="bg-emerald relative w-full text-ivory">
+      <CubeHero />
+
+      {/* Fully unmounted (not just hidden) until needed — two live r3f
+          render loops at once is expensive, and the cube hero is heavy
+          enough on its own. */}
+      {threadOpacity > 0.001 && (
+        <MorphingThreadCanvas progressRef={progressRef} opacity={threadOpacity} />
+      )}
 
       <button
         type="button"
@@ -37,10 +61,14 @@ export default function StoryExperience() {
         Open the Studio
       </button>
 
-      <div ref={wrapperRef} className="relative" style={{ height: `${SEGMENTS * VH_PER_SEGMENT}vh` }}>
+      <div
+        ref={wrapperRef}
+        className="relative"
+        style={{ height: `${CHAPTER_SEGMENTS * VH_PER_SEGMENT}vh` }}
+      >
         <div className="sticky top-0 z-10 h-screen w-full overflow-hidden">
-          <ChapterOverlay progress={progress} color={textColor} />
-          <StrandLabels progress={progress} color={textColor} />
+          <ChapterOverlay progress={progress} color="#FBF8F0" />
+          <StrandLabels progress={progress} color="#FBF8F0" />
         </div>
       </div>
 

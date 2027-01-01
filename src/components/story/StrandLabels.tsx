@@ -30,11 +30,12 @@ export default function StrandLabels({
   color: string;
 }) {
   // Plateau windows: fade in entering the chapter, hold, fade out leaving it.
+  // (4 segments now: knot[0-.25] split[.25-.5] confirm[.5-.75] sort[.75-1])
   const splitWeight = clamp01(
-    smoothstep(0.33, 0.42, progress) - smoothstep(0.58, 0.64, progress),
+    smoothstep(0.18, 0.25, progress) - smoothstep(0.38, 0.46, progress),
   );
   const sortedWeight = clamp01(
-    smoothstep(0.7, 0.78, progress) - smoothstep(0.96, 1.0, progress),
+    smoothstep(0.66, 0.74, progress) - smoothstep(0.94, 1.0, progress),
   );
 
   return (

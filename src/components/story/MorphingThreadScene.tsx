@@ -1,14 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import {
-  shapesAtProgress,
-  chapterWeight,
-  applyJitter,
-  applyMouseInfluence,
-} from "./threadMath";
+import { shapesAtProgress, chapterWeight, applyJitter } from "./threadMath";
 import { smoothstep } from "./colorUtils";
 import type { Vec3Like } from "./threadShapes";
 
@@ -63,47 +58,26 @@ export default function MorphingThreadScene({
   const meshA = useRef<THREE.Mesh>(null);
   const dashGroup = useRef<THREE.Group>(null);
   const beadRefs = useRef<(THREE.Mesh | null)[]>([]);
-  const mouse = useRef({ x: 0, y: 0 });
-
-  useEffect(() => {
-    function onMove(e: PointerEvent) {
-      mouse.current.x = (e.clientX / window.innerWidth - 0.5) * 2;
-      mouse.current.y = -(e.clientY / window.innerHeight - 0.5) * 2;
-    }
-    window.addEventListener("pointermove", onMove);
-    return () => window.removeEventListener("pointermove", onMove);
-  }, []);
 
   useFrame((state) => {
     const progress = progressRef.current ?? 0;
     const time = state.clock.elapsedTime;
     const shapes = shapesAtProgress(progress);
 
-    const restlessness = chapterWeight(progress, 1) * 0.05;
-    const mouseStrength = chapterWeight(progress, 0) * 0.5;
+    // Knot is chapter 0 now — restlessness peaks there and fades out.
+    const restlessness = chapterWeight(progress, 0) * 0.05;
 
-    const pointsA = applyMouseInfluence(
-      applyJitter(shapes.a, time, restlessness),
-      mouse.current,
-      mouseStrength,
-    );
-    const pointsB = applyMouseInfluence(
-      applyJitter(shapes.b, time, restlessness),
-      mouse.current,
-      mouseStrength,
-    );
-    const pointsC = applyMouseInfluence(
-      applyJitter(shapes.c, time, restlessness),
-      mouse.current,
-      mouseStrength,
-    );
+    const pointsA = applyJitter(shapes.a, time, restlessness);
+    const pointsB = applyJitter(shapes.b, time, restlessness);
+    const pointsC = applyJitter(shapes.c, time, restlessness);
 
     replaceGeometry(meshA.current, buildTube(pointsA, 0.07));
 
     // Beads ("Unclear") and dashes ("Missing") only become the visual focus
-    // from chapter 3 into chapter 4 — kept small/faint before that so they
-    // don't clutter the chapter 0-1 knot as stray marbles.
-    const markerVisibility = smoothstep(0.62, 0.82, progress);
+    // once the confirm->sort chapter actually separates them — kept
+    // small/faint before that so they don't clutter the earlier knot/split
+    // as stray marbles.
+    const markerVisibility = smoothstep(0.55, 0.75, progress);
 
     const curveB = new THREE.CatmullRomCurve3(toVectors(pointsB), false, "catmullrom", 0.4);
     beadRefs.current.forEach((bead, i) => {

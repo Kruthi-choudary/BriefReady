@@ -1,4 +1,4 @@
-import { KEYFRAMES, N_POINTS, type Vec3Like, type StrandSet } from "./threadShapes";
+import { KEYFRAMES, type Vec3Like, type StrandSet } from "./threadShapes";
 
 const SEGMENTS = KEYFRAMES.length - 1;
 
@@ -35,8 +35,8 @@ export function shapesAtProgress(progress: number): InterpolatedShapes {
   };
 }
 
-// Organic "restless" jitter, strongest near chapter 1 (the knot) and mouse
-// influence, strongest near chapter 0 (the name). Both fade out elsewhere.
+// Organic "restless" jitter weighting — peaks at the given chapter index,
+// fades out elsewhere.
 export function chapterWeight(progress: number, chapterIndex: number): number {
   const scaled = progress * SEGMENTS;
   const d = Math.abs(scaled - chapterIndex);
@@ -50,21 +50,4 @@ export function applyJitter(points: Vec3Like[], time: number, amplitude: number)
     y: p.y + Math.cos(time * 1.4 + i * 1.9) * amplitude,
     z: p.z + Math.sin(time * 2.1 + i * 0.8) * amplitude * 0.6,
   }));
-}
-
-export function applyMouseInfluence(
-  points: Vec3Like[],
-  mouse: { x: number; y: number },
-  strength: number,
-): Vec3Like[] {
-  if (strength <= 0.0001) return points;
-  const mid = Math.floor(N_POINTS / 2);
-  return points.map((p, i) => {
-    const w = 1 - Math.min(1, Math.abs(i - mid) / mid);
-    return {
-      x: p.x + mouse.x * strength * w,
-      y: p.y + mouse.y * strength * w,
-      z: p.z,
-    };
-  });
 }
