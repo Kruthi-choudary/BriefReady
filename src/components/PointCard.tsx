@@ -59,6 +59,7 @@ export default function PointCard({
           {point.quote ? (
             <button
               type="button"
+              id={isActive ? "thread-target-point" : undefined}
               onClick={onActivate}
               className="mb-2 block w-full cursor-pointer rounded-lg bg-sage/60 p-3 text-left text-sm italic text-emerald hover:bg-sage cursor-pointer"
             >

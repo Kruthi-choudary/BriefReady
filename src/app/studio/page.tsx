@@ -8,6 +8,7 @@ import OriginalMessagePanel from "@/components/OriginalMessagePanel";
 import ReviewChecklist from "@/components/ReviewChecklist";
 import QuestionsPanel from "@/components/QuestionsPanel";
 import CopyButton from "@/components/CopyButton";
+import GoldThreadConnector from "@/components/studio/GoldThreadConnector";
 
 export default function StudioPage() {
   const {
@@ -66,6 +67,7 @@ export default function StudioPage() {
 
       {result && (
         <>
+          <GoldThreadConnector activeKey={activeId} />
           <div className="grid grid-cols-2 items-start gap-8">
             <OriginalMessagePanel
               text={analyzedMessage}

@@ -61,6 +61,7 @@ export default function OriginalMessagePanel({
             return (
               <mark
                 key={i}
+                id="thread-target-quote"
                 className="rounded bg-emerald px-0.5 text-ivory transition-colors"
               >
                 {seg.text}
