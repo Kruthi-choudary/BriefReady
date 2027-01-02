@@ -28,6 +28,27 @@ function looksLikeDate(candidate: string): boolean {
   return DATE_LIKE_RES.some((re) => re.test(trimmed));
 }
 
+export const EMAIL_PLACEHOLDER = "[email hidden]";
+export const PHONE_PLACEHOLDER = "[phone hidden]";
+const CONTACT_PLACEHOLDERS = [EMAIL_PLACEHOLDER, PHONE_PLACEHOLDER];
+const MAX_WORDS_FOR_CONTACT_ONLY = 5;
+
+// True when a quote is essentially just the client's own contact details
+// (shared so the freelancer can reach them) with no other substantive
+// content — not a website feature or requirement. Structural: strips the
+// masked placeholders out and checks how much text is actually left, rather
+// than matching specific wording, so "Call [phone hidden] or mail [email
+// hidden]" is excluded while "Add a contact form so visitors can email
+// [email hidden] from the site" (a real feature request that happens to
+// mention contact details) is not.
+export function isContactDetailOnly(quote: string): boolean {
+  if (!CONTACT_PLACEHOLDERS.some((p) => quote.includes(p))) return false;
+  let remaining = quote;
+  for (const p of CONTACT_PLACEHOLDERS) remaining = remaining.split(p).join(" ");
+  const words = remaining.trim().split(/\s+/).filter(Boolean);
+  return words.length <= MAX_WORDS_FOR_CONTACT_ONLY;
+}
+
 export interface MaskResult {
   maskedText: string;
   maskedCount: { emails: number; phones: number };
@@ -39,7 +60,7 @@ export function maskPII(text: string): MaskResult {
 
   let masked = text.replace(EMAIL_RE, () => {
     emails++;
-    return "[email hidden]";
+    return EMAIL_PLACEHOLDER;
   });
 
   masked = masked.replace(
@@ -51,7 +72,7 @@ export function maskPII(text: string): MaskResult {
       const digits = match.replace(/\D/g, "");
       if (digits.length < 7 || digits.length > 15) return match;
       phones++;
-      return "[phone hidden]";
+      return PHONE_PLACEHOLDER;
     },
   );
 

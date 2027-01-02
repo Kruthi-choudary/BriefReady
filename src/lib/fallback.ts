@@ -6,6 +6,7 @@ import { TEMPLATE_POINTS, TemplatePointId, templatePoint } from "./template";
 import { buildCoverageNotes } from "./coverage";
 import { buildNoProjectResult } from "./no-project-result";
 import { ensureClarifyingQuestions } from "./verify";
+import { isContactDetailOnly } from "./mask";
 
 // Used only when the AI call fails. Deliberately conservative: a keyword hit
 // is never enough to call something "Confirmed" — at best it becomes
@@ -90,6 +91,9 @@ export function runFallback(originalText: string): AnalyzeResult {
   const points: VerifiedPoint[] = TEMPLATE_POINTS.map((tp) => {
     const keywords = KEYWORDS[tp.id];
     const hitSentence = sentences.find((s) => {
+      // A sentence that's purely the client's own contact details isn't a
+      // website feature, even if it happens to contain a feature keyword.
+      if (tp.id === "features" && isContactDetailOnly(s)) return false;
       const sLower = s.toLowerCase();
       return keywords.some((k) => sLower.includes(k));
     });

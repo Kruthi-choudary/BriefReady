@@ -12,6 +12,7 @@ import { containsVaguePhrase } from "./vague-words";
 import { TEMPLATE_POINT_IDS } from "./template";
 import { buildCoverageNotes } from "./coverage";
 import { buildNoProjectResult } from "./no-project-result";
+import { isContactDetailOnly } from "./mask";
 
 const PRIORITY_RANK: Record<AiQuestion["priority"], number> = { high: 0, medium: 1, low: 2 };
 
@@ -106,10 +107,27 @@ export function verifyAnalysis(
     ),
   );
 
+  // A sentence that's purely the client's own contact details (so the
+  // freelancer can reach them) is not a website feature, even if the model
+  // quoted it as one — discard it here rather than trusting the label.
+  // It isn't lost: with no quote claiming it, the coverage pass below
+  // surfaces it under "Other notes" instead.
+  const featuresPointBase = points.find((p) => p.id === "features")!;
+  if (featuresPointBase.quote && isContactDetailOnly(featuresPointBase.quote)) {
+    featuresPointBase.status = "missing";
+    featuresPointBase.quote = null;
+    featuresPointBase.note = "Discarded: this only gave contact details, not a website feature.";
+    featuresPointBase.quoteVerified = false;
+    featuresPointBase.demotedFromConfirmed = false;
+    featuresPointBase.highlightStart = null;
+    featuresPointBase.highlightEnd = null;
+  }
+
   // Every distinct feature gets its own verified item — never trust a
   // single aggregate status for what might be a mixed confirmed/unclear list.
   const featureItems: VerifiedFeatureItem[] = ai.featureItems
     .filter((f) => locateQuote(maskedText, f.quote))
+    .filter((f) => !isContactDetailOnly(f.quote))
     .map((f) => {
       const loc = locateQuote(originalText, f.quote);
       const isVague = containsVaguePhrase(f.quote);

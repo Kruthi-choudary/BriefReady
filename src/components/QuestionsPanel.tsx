@@ -29,7 +29,22 @@ export default function QuestionsPanel({ questions }: { questions: AiQuestion[] 
             >
               {q.priority}
             </span>
-            <p className="text-sm text-emerald">{q.text}</p>
+            <div>
+              <p className="text-sm text-emerald">{q.text}</p>
+              {(q.optionA || q.optionB || q.optionC) && (
+                <ul className="mt-1.5 space-y-0.5">
+                  {q.optionA && (
+                    <li className="text-xs text-emerald/70">A) {q.optionA}</li>
+                  )}
+                  {q.optionB && (
+                    <li className="text-xs text-emerald/70">B) {q.optionB}</li>
+                  )}
+                  {q.optionC && (
+                    <li className="text-xs text-emerald/70">C) {q.optionC}</li>
+                  )}
+                </ul>
+              )}
+            </div>
           </li>
         ))}
       </ol>

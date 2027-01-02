@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maskPII } from "../mask";
+import { maskPII, isContactDetailOnly } from "../mask";
 
 describe("maskPII", () => {
   it("masks an email address", () => {
@@ -96,5 +96,35 @@ describe("maskPII", () => {
   it("does not mask small quantities like page counts or revision rounds", () => {
     const { maskedText } = maskPII("We need 5 pages and 3 rounds of revisions.");
     expect(maskedText).toBe("We need 5 pages and 3 rounds of revisions.");
+  });
+});
+
+describe("isContactDetailOnly", () => {
+  it("is true for a sentence that's just the client's contact details", () => {
+    expect(isContactDetailOnly("Call [phone hidden] or mail [email hidden].")).toBe(true);
+  });
+
+  it("is true for a short phone-only sentence in a different phrasing", () => {
+    expect(isContactDetailOnly("Reach me anytime at [phone hidden].")).toBe(true);
+  });
+
+  it("is false for a real feature request that happens to mention contact details", () => {
+    expect(
+      isContactDetailOnly(
+        "Add a contact form so visitors can email [email hidden] directly from the site.",
+      ),
+    ).toBe(false);
+  });
+
+  it("is false when there is no masked placeholder at all", () => {
+    expect(isContactDetailOnly("We need a booking form on the site.")).toBe(false);
+  });
+
+  it("is false for an email-only sentence with a lot of other real content", () => {
+    expect(
+      isContactDetailOnly(
+        "Our support team should be reachable through [email hidden] and we'd like a dedicated support page with a ticket history for each customer.",
+      ),
+    ).toBe(false);
   });
 });

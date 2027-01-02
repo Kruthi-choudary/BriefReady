@@ -253,4 +253,66 @@ describe("verifyAnalysis", () => {
     const result = verifyAnalysis(analysis, text, text);
     expect(result.featureItems).toHaveLength(0);
   });
+
+  // --- A sentence that's just contact details is never a website feature ---
+
+  it("discards the features point when its quote is only the client's own contact details", () => {
+    const text = `We run a bakery. Call [phone hidden] or mail [email hidden].`;
+    const analysis = baseAnalysis([
+      {},
+      {},
+      {
+        status: "confirmed",
+        quote: "Call [phone hidden] or mail [email hidden].",
+        note: "Contact details",
+      },
+    ]);
+    const result = verifyAnalysis(analysis, text, text);
+    const featuresPoint = result.points.find((p) => p.id === "features")!;
+    expect(featuresPoint.status).toBe("missing");
+    expect(featuresPoint.quote).toBeNull();
+  });
+
+  it("filters a contact-detail-only featureItem but keeps a real feature in the same response", () => {
+    const text = `We want a photo gallery. Call [phone hidden] or mail [email hidden].`;
+    const analysis = baseAnalysis();
+    analysis.featureItems.push(
+      { quote: "a photo gallery", status: "confirmed", note: "Photo gallery" },
+      {
+        quote: "Call [phone hidden] or mail [email hidden].",
+        status: "confirmed",
+        note: "Contact details",
+      },
+    );
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.featureItems).toHaveLength(1);
+    expect(result.featureItems[0].quote).toBe("a photo gallery");
+  });
+
+  it("keeps a real feature request even when it mentions contact details", () => {
+    const text = `Add a contact form so visitors can email [email hidden] from the site.`;
+    const analysis = baseAnalysis();
+    analysis.featureItems.push({
+      quote: "Add a contact form so visitors can email [email hidden] from the site.",
+      status: "confirmed",
+      note: "Contact form",
+    });
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.featureItems).toHaveLength(1);
+  });
+
+  it("surfaces the discarded contact-detail sentence under otherNotes instead of losing it", () => {
+    const text = `We want a photo gallery. Call [phone hidden] or mail [email hidden].`;
+    const analysis = baseAnalysis();
+    analysis.featureItems.push(
+      { quote: "a photo gallery", status: "confirmed", note: "Photo gallery" },
+      {
+        quote: "Call [phone hidden] or mail [email hidden].",
+        status: "confirmed",
+        note: "Contact details",
+      },
+    );
+    const result = verifyAnalysis(analysis, text, text);
+    expect(result.otherNotes).toContain("Call [phone hidden] or mail [email hidden].");
+  });
 });

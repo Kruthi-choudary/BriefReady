@@ -281,3 +281,22 @@ describe("rule: six unrelated, varied requests all behave consistently (fallback
     }
   });
 });
+
+describe("rule: a contact-details-only sentence is never a website feature, end to end", () => {
+  it("masking then fallback never flags a bare phone/email sentence as a feature", () => {
+    const raw = "We run a bakery and want a website. Call +91 98765 43210 for payment queries.";
+    const { maskedText } = maskPII(raw);
+    const result = runFallback(maskedText);
+    const featuresPoint = result.points.find((p) => p.id === "features")!;
+    expect(featuresPoint.status).toBe("missing");
+  });
+
+  it("a real feature request survives fallback even with an incidental feature keyword nearby", () => {
+    const raw = "We want a booking form on the site. Call +91 98765 43210 anytime.";
+    const { maskedText } = maskPII(raw);
+    const result = runFallback(maskedText);
+    const featuresPoint = result.points.find((p) => p.id === "features")!;
+    expect(featuresPoint.status).toBe("unclear");
+    expect(featuresPoint.quote).toContain("booking form");
+  });
+});

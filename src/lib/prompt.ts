@@ -70,7 +70,13 @@ Also return:
   features into one item, and do not invent features the message never
   mentioned. The "features" entry in your points array should reflect the
   same evidence, but featureItems is the one the product actually displays,
-  so be thorough here.
+  so be thorough here. A sentence that is only the client sharing their own
+  phone number or email so the freelancer can reach them (e.g. masked as
+  "[phone hidden]"/"[email hidden]" with no other content) is NOT a website
+  feature — do not add it to featureItems or points. Only count a contact
+  method as a feature when the client is asking for it to be reachable ON
+  THE SITE for visitors (e.g. "add a contact form", "let people email me
+  from the site").
 - vagueWords: notable vague/hedged/open-ended phrases in the message (verbatim
   quotes) and a short reason each is ambiguous.
 - negativeStatements: every explicit exclusion or negation the client stated

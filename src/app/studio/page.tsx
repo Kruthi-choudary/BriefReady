@@ -10,6 +10,7 @@ import QuestionsPanel from "@/components/QuestionsPanel";
 import NotIncludedPanel from "@/components/NotIncludedPanel";
 import OtherNotesPanel from "@/components/OtherNotesPanel";
 import ContradictionsPanel from "@/components/ContradictionsPanel";
+import ExpectationsPanel from "@/components/ExpectationsPanel";
 import DetailScorePanel from "@/components/DetailScorePanel";
 import PriceGuidePanel from "@/components/PriceGuidePanel";
 import CopyButton from "@/components/CopyButton";
@@ -123,6 +124,28 @@ export default function StudioPage() {
                 categories={["process"]}
                 showHeader={false}
               />
+              {result.contradictions.length > 0 && (
+                <>
+                  <div className="gold-rule opacity-60" />
+                  <ContradictionsPanel contradictions={result.contradictions} />
+                </>
+              )}
+              {result.otherNotes.length > 0 && (
+                <>
+                  <div className="gold-rule opacity-60" />
+                  <OtherNotesPanel notes={result.otherNotes} />
+                </>
+              )}
+            </div>
+            <div className="space-y-8">
+              <ReviewChecklist
+                points={result.points}
+                featureItems={result.featureItems}
+                activeId={activeId}
+                onActivate={handleActivate}
+                onEditPoint={handleEditPoint}
+                categories={["scope", "content", "constraints", "timeline"]}
+              />
               <div className="gold-rule opacity-60" />
               <div className="flex min-h-[170px] flex-col rounded-2xl border border-gold/40 bg-ivory/70 p-6 shadow-[0_1px_2px_rgba(14,59,44,0.06),0_12px_32px_rgba(14,59,44,0.1),0_0_0_1px_rgba(184,145,47,0.05)] backdrop-blur-md">
                 <div className="flex items-center justify-between">
@@ -139,36 +162,20 @@ export default function StudioPage() {
                   email or proposal. Never includes the private price guide.
                 </p>
               </div>
-            </div>
-            <div className="space-y-8">
-              <ReviewChecklist
-                points={result.points}
-                featureItems={result.featureItems}
-                activeId={activeId}
-                onActivate={handleActivate}
-                onEditPoint={handleEditPoint}
-                categories={["scope", "content", "constraints", "timeline"]}
-              />
               {result.negativeStatements.length > 0 && (
                 <>
                   <div className="gold-rule opacity-60" />
                   <NotIncludedPanel items={result.negativeStatements} />
                 </>
               )}
+              {result.expectations.length > 0 && (
+                <>
+                  <div className="gold-rule opacity-60" />
+                  <ExpectationsPanel expectations={result.expectations} />
+                </>
+              )}
             </div>
           </div>
-
-          {result.contradictions.length > 0 && (
-            <div className="mt-8">
-              <ContradictionsPanel contradictions={result.contradictions} />
-            </div>
-          )}
-
-          {result.otherNotes.length > 0 && (
-            <div className="mt-8">
-              <OtherNotesPanel notes={result.otherNotes} />
-            </div>
-          )}
         </>
       )}
       </main>
